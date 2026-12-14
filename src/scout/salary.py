@@ -1,5 +1,6 @@
 """Salary cleaning: one currency, one period (annual), median and middle 50%."""
 HOURS_PER_YEAR = 2080
+DAYS_PER_YEAR = 260
 MONTHS_PER_YEAR = 12
 
 # Believable ANNUAL pay range per currency: (low, high).
@@ -37,11 +38,18 @@ def to_annual(value: float | None, currency: str) -> tuple[float | None, str]:
         return None, "dropped"
     if low <= value <= high:
         return value, "annual"
-    if value < low:  # too small to be a yearly salary: maybe hourly or monthly
+    if value < low:  # too small to be a yearly salary: maybe hourly, daily or monthly
         hourly = value * HOURS_PER_YEAR
+        daily = value * DAYS_PER_YEAR
+        monthly = value * MONTHS_PER_YEAR
+        # Heuristic: small values that fit an hourly annual amount are hourly.
+        # Mid-size values that fit a daily annual amount are daily.
+        if low <= hourly <= high and value <= low / 100:
+            return hourly, "hourly"
+        if low <= daily <= high and value <= low / 20:
+            return daily, "daily"
         if low <= hourly <= high:
             return hourly, "hourly"
-        monthly = value * MONTHS_PER_YEAR
         if low <= monthly <= high:
             return monthly, "monthly"
     return None, "dropped"
@@ -62,14 +70,17 @@ def posting_salary(posting: dict, currency: str) -> tuple[float | None, str]:
     values = _pay_values(posting)
     if not values:
         return None, "none"
-    converted, how = [], "annual"
+    converted, methods = [], []
     for v in values:
         annual, method = to_annual(v, currency)
         if annual is None:
             return None, "dropped"
         converted.append(annual)
-        if method != "annual":
-            how = method
+        methods.append(method)
+    distinct_methods = set(methods)
+    if len(distinct_methods) > 1:
+        return None, "dropped"
+    how = methods[0] if methods else "annual"
     return sum(converted) / len(converted), how
 
 
@@ -82,7 +93,7 @@ def salary_stats(postings: list[dict], currency: str) -> dict:
     Estimated (predicted) salaries are NOT disclosed pay, so they are left out."""
     total = len(postings)
     values: list[int] = []
-    predicted = dropped = other_currency = hourly = monthly = 0
+    predicted = dropped = other_currency = hourly = daily = monthly = 0
 
     for p in postings:
         if not _pay_values(p):
@@ -100,6 +111,8 @@ def salary_stats(postings: list[dict], currency: str) -> dict:
         values.append(round(value))
         if how == "hourly":
             hourly += 1
+        elif how == "daily":
+            daily += 1
         elif how == "monthly":
             monthly += 1
 
@@ -120,5 +133,6 @@ def salary_stats(postings: list[dict], currency: str) -> dict:
         "outliers_dropped": dropped,
         "other_currency_excluded": other_currency,
         "converted_hourly": hourly,
+        "converted_daily": daily,
         "converted_monthly": monthly,
     }

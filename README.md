@@ -32,6 +32,7 @@ intake -> check_clarity --(unclear)--> ask_user (interrupt) --+
 - **Pay:** one currency and one period (hourly, monthly and daily pay are converted to annual). Adzuna's *estimated* salaries are left out of pay figures; only salaries stated in the posting count.
 - **Skills** are counted once per posting, and spelling variants are merged (e.g. Postgres = PostgreSQL).
 - **Confidence tags:** High = 30 or more postings behind the finding, Medium = 10 to 29, Low = fewer than 10. Pay findings drop one level when pay is spread widely. The thresholds are shown in every brief.
+- **Write-up:** see [WRITEUP.md](WRITEUP.md) for architecture, human-in-the-loop, failure modes and next steps.
 - **Hiring outlook** is exactly one of Favourable / Competitive / Hard to fill, with a one-line reason. It is a demand-side estimate (volume, freshness, number of employers), because Adzuna has no data about candidate supply.
 - **Failures never crash the run.** Every LLM step has a rule-based fallback, and every fallback is written into the run notes. On a rate limit, timeout or missing model, the agent switches to `GEMINI_FALLBACK_MODEL`.
 

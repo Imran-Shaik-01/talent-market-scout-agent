@@ -83,6 +83,13 @@ def test_apply_plan_edits():
     assert same == plan and "approved" in note
     edited, note = apply_plan_edits(plan, {"location": "Mumbai", "max_days_old": "14", "titles": "x"})
     assert edited.location == "Mumbai" and edited.max_days_old == 14 and "edited" in note
+    corrected, note = apply_plan_edits(
+        plan,
+        {"location": "Bangalore", "country": "us"},
+    )
+    assert corrected.location == "Bangalore"
+    assert corrected.country == "in"
+    assert "country" in note
     junk, note = apply_plan_edits(plan, 12345)
     assert junk == plan and "not understood" in note
 

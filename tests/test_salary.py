@@ -8,6 +8,7 @@ def pay(lo=None, hi=None, currency="USD", predicted=False):
 def test_to_annual_detects_period():
     assert to_annual(85_000, "USD") == (85_000, "annual")
     assert to_annual(45, "USD") == (93_600, "hourly")
+    assert to_annual(400, "USD") == (104_000, "daily")
     assert to_annual(5_000, "USD") == (60_000, "monthly")
     assert to_annual(2, "USD") == (None, "dropped")
     assert to_annual(0, "USD") == (None, "dropped")
@@ -23,6 +24,8 @@ def test_posting_salary_uses_midpoint():
     assert posting_salary(pay(), "USD") == (None, "none")
     assert posting_salary(pay(60_000, 9_999_999), "USD") == (None, "dropped")
     assert posting_salary(pay(40, 50), "USD") == (93_600, "hourly")
+    assert posting_salary(pay(400, 500), "USD") == (117_000, "daily")
+    assert posting_salary(pay(60_000, 50), "USD") == (None, "dropped")
 
 
 def test_percentile():

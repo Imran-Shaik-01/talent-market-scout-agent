@@ -169,6 +169,13 @@ def apply_plan_edits(plan: SearchPlan, reply: Any) -> tuple[SearchPlan, str]:
     new_plan, _ = sanitize_plan(SearchPlan(**data))
     if not new_plan.title_variants:
         new_plan = new_plan.model_copy(update={"title_variants": plan.title_variants})
+
+    # A location edit is stronger evidence than an unsupported or stale country
+    # returned by the UI. Keep every fetch inside the country implied by the city.
+    hint = guess_country(new_plan.location)
+    if hint != "us" and new_plan.country != hint:
+        new_plan = new_plan.model_copy(update={"country": hint})
+        changed.append("country")
     return new_plan, f"User edited the search plan ({', '.join(changed)})."
 
 

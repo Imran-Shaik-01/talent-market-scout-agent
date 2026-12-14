@@ -210,10 +210,25 @@ def merge_analysis(state: AgentState) -> dict:
         notes.append("1 posting had a salary value that looked wrong and was dropped.")
     elif dropped:
         notes.append(f"{dropped} postings had salary values that looked wrong and were dropped.")
-    converted = pay["converted_hourly"] + pay["converted_monthly"]
+    converted_hourly = pay.get("converted_hourly", 0)
+    converted_daily = pay.get("converted_daily", 0)
+    converted_monthly = pay.get("converted_monthly", 0)
+    converted = converted_hourly + converted_daily + converted_monthly
     if converted == 1:
-        notes.append("1 salary was converted to annual (hourly x 2080, monthly x 12).")
+        if converted_daily:
+            notes.append("1 salary was converted to annual (daily x 260).")
+        else:
+            notes.append("1 salary was converted to annual (hourly x 2080, monthly x 12).")
     elif converted:
-        notes.append(f"{converted} salaries were converted to annual (hourly x 2080, monthly x 12).")
+        if converted_daily:
+            notes.append(
+                f"{converted} salaries were converted to annual "
+                "(hourly x 2080, daily x 260, monthly x 12)."
+            )
+        else:
+            notes.append(
+                f"{converted} salaries were converted to annual "
+                "(hourly x 2080, monthly x 12)."
+            )
 
     return {"analysis": analysis, "run_notes": notes}
