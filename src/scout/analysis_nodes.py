@@ -4,7 +4,7 @@ import math
 from langgraph.types import Send
 
 from src.scout.demand import demand_stats
-from src.scout.llm import call_with_retry, get_llm
+from src.scout.llm import invoke_llm
 from src.scout.planning import MIN_POSTINGS, qty
 from src.scout.salary import salary_stats
 from src.scout.skills import count_skills, keyword_skills
@@ -83,9 +83,7 @@ Postings:
 
 def run_skill_llm(role: str, postings: list[dict]) -> BatchSkills:
     """Ask Gemini for structured skills for one batch."""
-    llm = get_llm().with_structured_output(BatchSkills)
-    prompt = _skill_prompt(role, postings)
-    result = call_with_retry(lambda: llm.invoke(prompt))
+    result = invoke_llm(_skill_prompt(role, postings), schema=BatchSkills)
     if result is None:
         raise ValueError("LLM returned no structured output")
     return result

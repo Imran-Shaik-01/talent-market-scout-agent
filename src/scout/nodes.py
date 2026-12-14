@@ -4,7 +4,7 @@ from typing import Any, Literal
 
 from langgraph.types import interrupt
 
-from src.scout.llm import call_with_retry, get_llm
+from src.scout.llm import invoke_llm
 from src.scout.planning import qty
 from src.scout.state import AgentState, ClarityCheck
 
@@ -84,9 +84,7 @@ Rules:
 
 def run_clarity_llm(state: AgentState) -> ClarityCheck:
     """Ask Gemini for a structured ClarityCheck (waits and retries on rate limits)."""
-    llm = get_llm().with_structured_output(ClarityCheck)
-    prompt = _build_prompt(state)
-    result = call_with_retry(lambda: llm.invoke(prompt))
+    result = invoke_llm(_build_prompt(state), schema=ClarityCheck)
     if result is None:
         raise ValueError("LLM returned no structured output")
     return result

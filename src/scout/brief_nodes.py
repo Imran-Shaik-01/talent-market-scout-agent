@@ -11,7 +11,7 @@ from src.scout.brief import (
     template_summary,
     title_candidates,
 )
-from src.scout.llm import call_with_retry, get_llm
+from src.scout.llm import invoke_llm
 from src.scout.state import AgentState, BriefDraft, MarketBrief, RunNotes
 
 LLM_ATTEMPTS = 2  # one retry if the LLM answer is bad
@@ -38,9 +38,7 @@ Rules:
 
 def run_brief_llm(facts: str, candidates: list[str]) -> BriefDraft:
     """Ask Gemini for a structured BriefDraft (summary + job title)."""
-    llm = get_llm().with_structured_output(BriefDraft)
-    prompt = _brief_prompt(facts, candidates)
-    result = call_with_retry(lambda: llm.invoke(prompt))
+    result = invoke_llm(_brief_prompt(facts, candidates), schema=BriefDraft)
     if result is None:
         raise ValueError("LLM returned no structured output")
     return result

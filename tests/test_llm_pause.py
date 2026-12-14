@@ -58,3 +58,84 @@ def test_other_errors_do_not_pause():
     with pytest.raises(ValueError):
         llm.call_with_retry(bad)
     assert llm.call_with_retry(lambda: "ok") == "ok"
+
+
+def test_invoke_llm_uses_fallback_model_on_rate_limit(monkeypatch):
+    monkeypatch.setenv("GEMINI_MODEL", "main-model")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "backup-model")
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+    used = []
+
+    class FakeModel:
+        def __init__(self, name):
+            self.name = name
+
+        def invoke(self, prompt):
+            used.append(self.name)
+            if self.name == "main-model":
+                raise RuntimeError("429 RESOURCE_EXHAUSTED")
+            return "ok"
+
+    monkeypatch.setattr(llm, "get_llm", lambda name=None: FakeModel(name))
+    assert llm.invoke_llm("hi") == "ok"
+    assert used == ["main-model", "backup-model"]
+    assert not llm.is_paused()
+
+
+def test_invoke_llm_uses_fallback_when_main_model_not_found(monkeypatch):
+    monkeypatch.setenv("GEMINI_MODEL", "main-model")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "backup-model")
+    used = []
+
+    class FakeModel:
+        def __init__(self, name):
+            self.name = name
+
+        def invoke(self, prompt):
+            used.append(self.name)
+            if self.name == "main-model":
+                raise RuntimeError("404 NOT_FOUND model is no longer available")
+            return "ok"
+
+    monkeypatch.setattr(llm, "get_llm", lambda name=None: FakeModel(name))
+    assert llm.invoke_llm("hi") == "ok"
+    assert used == ["main-model", "backup-model"]
+
+
+def test_invoke_llm_uses_fallback_on_timeout(monkeypatch):
+    monkeypatch.setenv("GEMINI_MODEL", "main-model")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "backup-model")
+    used = []
+
+    class FakeModel:
+        def __init__(self, name):
+            self.name = name
+
+        def invoke(self, prompt):
+            used.append(self.name)
+            if self.name == "main-model":
+                raise RuntimeError("504 DEADLINE_EXCEEDED")
+            return "ok"
+
+    monkeypatch.setattr(llm, "get_llm", lambda name=None: FakeModel(name))
+    assert llm.invoke_llm("hi") == "ok"
+    assert used == ["main-model", "backup-model"]
+
+
+def test_invoke_llm_does_not_switch_on_other_errors(monkeypatch):
+    monkeypatch.setenv("GEMINI_MODEL", "main-model")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "backup-model")
+    used = []
+
+    class FakeModel:
+        def __init__(self, name):
+            self.name = name
+
+        def invoke(self, prompt):
+            used.append(self.name)
+            raise ValueError("bad schema")
+
+    monkeypatch.setattr(llm, "get_llm", lambda name=None: FakeModel(name))
+    with pytest.raises(ValueError):
+        llm.invoke_llm("hi")
+    assert used == ["main-model"]

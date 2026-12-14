@@ -4,7 +4,7 @@ from typing import Literal
 
 from langgraph.types import interrupt
 
-from src.scout.llm import call_with_retry, get_llm
+from src.scout.llm import invoke_llm
 from src.scout.planning import (
     MAX_RETRIES,
     MIN_POSTINGS,
@@ -44,9 +44,7 @@ Return a search plan:
 
 def run_plan_llm(state: AgentState) -> SearchPlan:
     """Ask Gemini for a structured SearchPlan."""
-    llm = get_llm().with_structured_output(SearchPlan)
-    prompt = _plan_prompt(state)
-    result = call_with_retry(lambda: llm.invoke(prompt))
+    result = invoke_llm(_plan_prompt(state), schema=SearchPlan)
     if result is None:
         raise ValueError("LLM returned no structured output")
     return result
@@ -126,9 +124,7 @@ are set for you, so any value you give for those is ignored.
 
 def request_tool_calls(plan: SearchPlan, attempt: int) -> list[dict]:
     """Let Gemini decide which search_jobs calls to make (tool calling)."""
-    llm = get_llm().bind_tools([search_jobs])
-    prompt = _fetch_prompt(plan, attempt)
-    message = call_with_retry(lambda: llm.invoke(prompt))
+    message = invoke_llm(_fetch_prompt(plan, attempt), tools=[search_jobs])
     return [dict(tc["args"]) for tc in (message.tool_calls or []) if tc.get("name") == "search_jobs"]
 
 
