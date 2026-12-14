@@ -182,3 +182,5 @@ footer { text-align: center; margin-top: 32px; color: var(--muted); font-size: 1
 @media (prefers-reduced-motion: reduce) {
   .spinner, .dot.pulse { animation: none; }
 }
+
+.hint { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--mid-bg); color: var(--mid); font-size: 13px; }

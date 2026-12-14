@@ -89,3 +89,15 @@ def test_normalise_answers():
     assert nodes._normalise_answers(["a"], 2) == ["a", "(no answer)"]
     assert nodes._normalise_answers(None, 2) == ["(no answer)", "(no answer)"]
     assert nodes._normalise_answers(["", "b"], 2) == ["(no answer)", "b"]
+
+def test_blank_answer_is_recorded_as_assumption(monkeypatch):
+    import src.scout.nodes as nodes_module
+
+    # Replace interrupt() so the node runs without a paused graph (undone after the test).
+    monkeypatch.setattr(nodes_module, "interrupt", lambda payload: ["Software", ""])
+    state = {"clarifying_questions": ["Which engineer?", "Which city?"], "clarify_rounds": 0}
+    update = nodes_module.ask_user(state)
+    assert update["clarifying_answers"] == ["Software", "(no answer)"]
+    notes = update["run_notes"]
+    assert any(n.startswith("Assumption:") and "Which city?" in n for n in notes)
+    assert not any(n.startswith("Assumption:") and "Which engineer?" in n for n in notes)

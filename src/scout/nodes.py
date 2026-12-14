@@ -18,6 +18,12 @@ VAGUE_ROLES = {
 }
 
 
+# Answers that tell us nothing. We keep going with a default and record it.
+VAGUE_ANSWERS = {
+    "", "(no answer)", "not sure", "any", "anything", "idk", "n/a", "na", "-",
+    "dont know", "don't know", "no preference", "whatever", "either",
+}
+
 # ---------- Node 1: intake ----------
 def intake(state: AgentState) -> dict:
     """Clean the raw request and set starting values."""
@@ -183,7 +189,12 @@ def ask_user(state: AgentState) -> dict:
         "qa_history": [f"Q: {q} | A: {a}" for q, a in zip(questions, answers)],
         "clarify_rounds": state.get("clarify_rounds", 0) + 1,
         "needs_clarification": False,
-        "run_notes": [f"User answered {qty(len(answers), 'clarifying question')}."],
+        "run_notes": [f"User answered {qty(len(answers), 'clarifying question')}."]
+        + [
+            f"Assumption: no clear answer to '{q}'; a sensible default was used."
+            for q, a in zip(questions, answers)
+            if a.strip().lower() in VAGUE_ANSWERS
+        ],
     }
 
 
