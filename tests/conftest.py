@@ -11,7 +11,7 @@ def no_network(monkeypatch):
     monkeypatch.setattr(
         search_nodes,
         "run_plan_llm",
-        lambda s: SearchPlan(title_variants=[s["role"]], location=s["location"], country="us"),
+        lambda s: SearchPlan(title_variants=[s["role"]], location=s["location"], country="us", target_postings=50),
     )
     monkeypatch.setattr(
         search_nodes,

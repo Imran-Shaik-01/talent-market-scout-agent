@@ -1,125 +1,127 @@
 {
   "role": "Data Analyst",
   "location": "Bangalore, India",
-  "summary": "There are 49 relevant postings analysed for this role from 44 employers hiring in Bangalore, India. The hiring outlook is hard to fill as demand is high.",
+  "summary": "The hiring outlook for this role is hard to fill with 106 relevant postings and 72% posted in the last 14 days. Median pay is INR 1,450,000 per year, though only 5 of 106 postings disclose pay. The evidence is thin.",
   "data_warning": null,
   "insights": [
     {
-      "text": "49 relevant postings analysed (posted in the last 30 days).",
+      "text": "106 relevant postings analysed (posted in the last 30 days).",
       "confidence": "High",
-      "evidence_count": 49
+      "evidence_count": 106
     },
     {
-      "text": "Median posting age is 10.2 days; 76% were posted in the last 14 days.",
+      "text": "Median posting age is 10.4 days; 72% were posted in the last 14 days.",
       "confidence": "High",
-      "evidence_count": 49
+      "evidence_count": 106
     },
     {
-      "text": "44 employers are hiring. Top: Eurofins GSC IT DC (3), Euromonitor (2), Smiths Detection (2). The top 5 employers hold 20% of postings that name an employer.",
+      "text": "84 employers are hiring. Top: Eurofins GSC IT DC (3), Kroger Capability Center (3), Schneider Electric (3). The top 5 employers hold 14% of postings that name an employer.",
       "confidence": "High",
-      "evidence_count": 49
+      "evidence_count": 106
     },
     {
-      "text": "4 of 49 postings (8%) disclose pay.",
+      "text": "5 of 106 postings (5%) disclose pay.",
       "confidence": "High",
-      "evidence_count": 49
+      "evidence_count": 106
     },
     {
-      "text": "Median pay is INR 1,525,000 per year; the middle 50% earn INR 1,237,500 to INR 1,687,500.",
-      "confidence": "Low",
-      "evidence_count": 4
-    },
-    {
-      "text": "Business Intelligence is requested in 5 of 49 postings (10%).",
+      "text": "Median pay is INR 1,450,000 per year; the middle 50% earn INR 700,000 to INR 1,600,000.",
       "confidence": "Low",
       "evidence_count": 5
     },
     {
-      "text": "Data Analytics is requested in 5 of 49 postings (10%).",
+      "text": "Analytics is requested in 7 of 106 postings (7%).",
       "confidence": "Low",
-      "evidence_count": 5
+      "evidence_count": 7
     },
     {
-      "text": "Artificial Intelligence is requested in 4 of 49 postings (8%).",
+      "text": "Artificial Intelligence is requested in 7 of 106 postings (7%).",
       "confidence": "Low",
-      "evidence_count": 4
+      "evidence_count": 7
+    },
+    {
+      "text": "Business Intelligence is requested in 7 of 106 postings (7%).",
+      "confidence": "Low",
+      "evidence_count": 7
     }
   ],
   "recommendations": {
     "job_title": "Data Analyst",
     "title_reason": "Used in 13 postings.",
     "salary_band": {
-      "low": 1237500,
-      "median": 1525000,
-      "high": 1687500,
+      "low": 700000,
+      "median": 1450000,
+      "high": 1600000,
       "currency": "INR",
       "period": "annual",
-      "based_on_postings": 4,
-      "note": "Only 4 postings disclosed pay; treat this band as a rough guide."
+      "based_on_postings": 5,
+      "note": "Only 5 postings disclosed pay; treat this band as a rough guide."
     },
     "top_skills": [
       {
-        "skill": "Business Intelligence",
-        "postings": 5,
-        "share": 0.102
-      },
-      {
-        "skill": "Data Analytics",
-        "postings": 5,
-        "share": 0.102
+        "skill": "Analytics",
+        "postings": 7,
+        "share": 0.066
       },
       {
         "skill": "Artificial Intelligence",
-        "postings": 4,
-        "share": 0.0816
+        "postings": 7,
+        "share": 0.066
+      },
+      {
+        "skill": "Business Intelligence",
+        "postings": 7,
+        "share": 0.066
       },
       {
         "skill": "SQL",
+        "postings": 7,
+        "share": 0.066
+      },
+      {
+        "skill": "Data Analytics",
+        "postings": 6,
+        "share": 0.0566
+      },
+      {
+        "skill": "Data Engineering",
         "postings": 4,
-        "share": 0.0816
+        "share": 0.0377
+      },
+      {
+        "skill": "Python",
+        "postings": 4,
+        "share": 0.0377
       },
       {
         "skill": "Data Modeling",
         "postings": 3,
-        "share": 0.0612
-      },
-      {
-        "skill": "Analytics",
-        "postings": 2,
-        "share": 0.0408
-      },
-      {
-        "skill": "Automation",
-        "postings": 2,
-        "share": 0.0408
-      },
-      {
-        "skill": "Data Science",
-        "postings": 2,
-        "share": 0.0408
+        "share": 0.0283
       }
     ]
   },
   "hiring_outlook": {
     "label": "Hard to fill",
-    "reason": "49 relevant postings, 76% posted in the last 14 days, 44 employers hiring; demand is high."
+    "reason": "106 relevant postings, 72% posted in the last 14 days, 84 employers hiring; demand is high."
   },
   "run_notes": {
     "questions_and_answers": [],
-    "postings_analysed": 49,
+    "postings_analysed": 106,
     "assumptions": [
-      "Assumed mid-level seniority based on standard data analyst postings",
-      "Assumed hybrid or flexible work mode",
-      "Assumed local currency INR for salary insights"
+      "Assuming mid-level seniority",
+      "Assuming hybrid work mode",
+      "Assuming INR currency"
     ],
     "notes": [
       "Request received: role='Data Analyst', location='Bangalore'.",
       "Location refined: 'Bangalore' -> 'Bangalore, India'.",
       "Currency set to INR from the country.",
-      "Search plan: titles=['Data Analyst', 'Business Data Analyst', 'Data Analytics Specialist'], location='Bangalore', country=in, last 30 days, target 100.",
-      "Search 1: 1/1 API call worked, 50 postings fetched; 1 duplicate removed, 0 off-topic dropped; 49 relevant postings in total.",
-      "49 relevant postings ready for analysis.",
-      "Analysed 49 postings in 1 batch; 4 disclose pay (8%); top skill: Business Intelligence.",
+      "Search plan: titles=['Data Analyst', 'Business Analyst', 'Data Analytics Specialist', 'MIS Analyst'], location='Bangalore', country=in, last 30 days, target 100.",
+      "Added 4 searches the model skipped, so every title variant and the target are covered.",
+      "Search 1: 5/5 API calls worked, 158 postings fetched; 14 duplicates removed, 38 off-topic dropped; 106 relevant postings in total.",
+      "106 relevant postings ready for analysis.",
+      "Large set: splitting 106 postings into 2 batches of up to 100 for parallel analysis.",
+      "Analysed 106 postings in 2 batches; 5 disclose pay (5%); top skill: Analytics.",
       "The hiring outlook is a demand-side estimate (listings, freshness, number of employers); Adzuna gives no data on how many candidates exist."
     ]
   }

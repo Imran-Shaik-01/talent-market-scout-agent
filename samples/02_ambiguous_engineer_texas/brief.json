@@ -1,118 +1,118 @@
 {
   "role": "Software Engineer",
   "location": "Dallas, Texas",
-  "summary": "Recent data shows 43 relevant postings in Dallas, Texas, with 77% posted in the last 14 days and 27 employers hiring. The hiring outlook indicates the role is hard to fill because demand is high.",
+  "summary": "In Dallas, Texas, there are 172 relevant postings analysed from 89 employers hiring for Software Engineer roles. The hiring outlook is hard to fill because demand is high, with 63% posted in the last 14 days.",
   "data_warning": null,
   "insights": [
     {
-      "text": "43 relevant postings analysed (posted in the last 30 days).",
+      "text": "172 relevant postings analysed (posted in the last 30 days).",
       "confidence": "High",
-      "evidence_count": 43
+      "evidence_count": 172
     },
     {
-      "text": "Median posting age is 7.0 days; 77% were posted in the last 14 days.",
+      "text": "Median posting age is 9.3 days; 63% were posted in the last 14 days.",
       "confidence": "High",
-      "evidence_count": 43
+      "evidence_count": 172
     },
     {
-      "text": "27 employers are hiring. Top: Elastic (12), Apex Systems (2), DataAnnotation (2). The top 5 employers hold 47% of postings that name an employer.",
+      "text": "89 employers are hiring. Top: IBM (16), Elastic (12), Accenture (6). The top 5 employers hold 27% of postings that name an employer.",
       "confidence": "High",
-      "evidence_count": 43
+      "evidence_count": 172
     },
     {
-      "text": "3 of 43 postings (7%) disclose pay.",
+      "text": "28 of 172 postings (16%) disclose pay.",
       "confidence": "High",
-      "evidence_count": 43
+      "evidence_count": 172
     },
     {
-      "text": "Median pay is USD 172,500 per year; the middle 50% earn USD 146,050 to USD 201,250.",
-      "confidence": "Low",
-      "evidence_count": 3
+      "text": "Median pay is USD 137,250 per year; the middle 50% earn USD 108,530 to USD 173,794.",
+      "confidence": "Medium",
+      "evidence_count": 28
     },
     {
-      "text": "C++ is requested in 4 of 43 postings (9%).",
-      "confidence": "Low",
-      "evidence_count": 4
+      "text": "AI is requested in 23 of 172 postings (13%).",
+      "confidence": "Medium",
+      "evidence_count": 23
     },
     {
-      "text": "Linux is requested in 4 of 43 postings (9%).",
-      "confidence": "Low",
-      "evidence_count": 4
+      "text": "IBM technology is requested in 15 of 172 postings (9%).",
+      "confidence": "Medium",
+      "evidence_count": 15
     },
     {
-      "text": "AWS is requested in 3 of 43 postings (7%).",
-      "confidence": "Low",
-      "evidence_count": 3
+      "text": "Java is requested in 15 of 172 postings (9%).",
+      "confidence": "Medium",
+      "evidence_count": 15
     }
   ],
   "recommendations": {
     "job_title": "Software Engineer",
     "title_reason": "Used in 6 postings.",
     "salary_band": {
-      "low": 146050,
-      "median": 172500,
-      "high": 201250,
+      "low": 108530,
+      "median": 137250,
+      "high": 173794,
       "currency": "USD",
       "period": "annual",
-      "based_on_postings": 3,
-      "note": "Only 3 postings disclosed pay; treat this band as a rough guide."
+      "based_on_postings": 28,
+      "note": "The band is the middle 50% of disclosed pay."
     },
     "top_skills": [
       {
-        "skill": "C++",
-        "postings": 4,
-        "share": 0.093
+        "skill": "AI",
+        "postings": 23,
+        "share": 0.1337
       },
       {
-        "skill": "Linux",
-        "postings": 4,
-        "share": 0.093
-      },
-      {
-        "skill": "AWS",
-        "postings": 3,
-        "share": 0.0698
-      },
-      {
-        "skill": "C",
-        "postings": 3,
-        "share": 0.0698
-      },
-      {
-        "skill": "CI/CD",
-        "postings": 3,
-        "share": 0.0698
-      },
-      {
-        "skill": "DevOps",
-        "postings": 3,
-        "share": 0.0698
+        "skill": "IBM technology",
+        "postings": 15,
+        "share": 0.0872
       },
       {
         "skill": "Java",
-        "postings": 3,
-        "share": 0.0698
+        "postings": 15,
+        "share": 0.0872
       },
       {
-        "skill": "React",
-        "postings": 3,
-        "share": 0.0698
+        "skill": "Red Hat",
+        "postings": 15,
+        "share": 0.0872
+      },
+      {
+        "skill": ".NET",
+        "postings": 10,
+        "share": 0.0581
+      },
+      {
+        "skill": "Search",
+        "postings": 10,
+        "share": 0.0581
+      },
+      {
+        "skill": "Angular",
+        "postings": 8,
+        "share": 0.0465
+      },
+      {
+        "skill": "Machine Learning",
+        "postings": 8,
+        "share": 0.0465
       }
     ]
   },
   "hiring_outlook": {
     "label": "Hard to fill",
-    "reason": "43 relevant postings, 77% posted in the last 14 days, 27 employers hiring; demand is high."
+    "reason": "172 relevant postings, 63% posted in the last 14 days, 89 employers hiring; demand is high."
   },
   "run_notes": {
     "questions_and_answers": [
-      "Q: What type of engineer (e.g., software, civil, mechanical)? | A: Software engineer",
+      "Q: What type of engineer (e.g., Software, Civil, Mechanical)? | A: Software engineer",
       "Q: Which city or region in Texas? | A: Dallas, Texas"
     ],
-    "postings_analysed": 43,
+    "postings_analysed": 172,
     "assumptions": [
-      "Defaulting to mid-level seniority as none was specified.",
-      "Defaulting to remote and on-site open work mode as none was specified."
+      "Defaulted seniority to Mid-level",
+      "Defaulted work mode to Hybrid"
     ],
     "notes": [
       "Request received: role='Engineer', location='Texas'.",
@@ -120,11 +120,13 @@
       "Role refined: 'Engineer' -> 'Software Engineer'.",
       "Location refined: 'Texas' -> 'Dallas, Texas'.",
       "Currency set to USD from the country.",
-      "Search plan: titles=['Software Engineer', 'Software Developer', 'Full Stack Engineer', 'Application Developer'], location='Dallas, Texas', country=us, last 30 days, target 100.",
-      "Search 1: 1/1 API call worked, 50 postings fetched; 3 duplicates removed, 4 off-topic dropped; 43 relevant postings in total.",
-      "43 relevant postings ready for analysis.",
-      "Analysed 43 postings in 1 batch; 3 disclose pay (7%); top skill: C++.",
-      "40 postings only had an estimated salary from Adzuna; they are left out of the pay figures.",
+      "Search plan: titles=['Software Engineer', 'Software Developer', 'Full Stack Engineer', 'Applications Developer'], location='Dallas, Texas', country=us, last 30 days, target 100.",
+      "Added 4 searches the model skipped, so every title variant and the target are covered.",
+      "Search 1: 5/5 API calls worked, 250 postings fetched; 39 duplicates removed, 39 off-topic dropped; 172 relevant postings in total.",
+      "172 relevant postings ready for analysis.",
+      "Large set: splitting 172 postings into 2 batches of up to 100 for parallel analysis.",
+      "Analysed 172 postings in 2 batches; 28 disclose pay (16%); top skill: AI.",
+      "144 postings only had an estimated salary from Adzuna; they are left out of the pay figures.",
       "The hiring outlook is a demand-side estimate (listings, freshness, number of employers); Adzuna gives no data on how many candidates exist."
     ]
   }

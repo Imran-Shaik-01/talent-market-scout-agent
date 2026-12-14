@@ -116,3 +116,29 @@ def test_broaden_always_widens_dates():
     assert p2.max_days_old == 180
     capped, _ = broaden_plan(SearchPlan(title_variants=["x"], max_days_old=300), 1)
     assert capped.max_days_old == 365
+
+def test_top_up_calls_covers_every_variant_and_the_target():
+    from src.scout import search_nodes
+    from src.scout.state import SearchPlan
+
+    plan = SearchPlan(
+        title_variants=["Data Analyst", "BI Analyst", "Data Specialist"],
+        location="Bangalore", country="in", target_postings=100,
+    )
+    model_calls = search_nodes.safe_calls([{"what": "Data Analyst", "page": 1}], plan)
+    calls, added = search_nodes.top_up_calls(model_calls, plan)
+    pairs = {(c["what"], c["page"]) for c in calls}
+    assert ("BI Analyst", 1) in pairs and ("Data Specialist", 1) in pairs
+    assert ("Data Analyst", 2) in pairs  # 100 target needs 2 pages
+    assert added == 3
+    assert len(calls) <= search_nodes.MAX_TOOL_CALLS
+
+
+def test_top_up_calls_adds_nothing_when_model_covered_everything():
+    from src.scout import search_nodes
+    from src.scout.state import SearchPlan
+
+    plan = SearchPlan(title_variants=["Data Analyst"], location="Bangalore", country="in", target_postings=50)
+    model_calls = search_nodes.safe_calls([{"what": "Data Analyst", "page": 1}], plan)
+    calls, added = search_nodes.top_up_calls(model_calls, plan)
+    assert added == 0 and calls == model_calls

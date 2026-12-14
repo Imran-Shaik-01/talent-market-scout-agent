@@ -166,6 +166,26 @@ def safe_calls(raw_calls: list[dict], plan: SearchPlan) -> list[dict]:
     return calls
 
 
+def top_up_calls(calls: list[dict], plan: SearchPlan) -> tuple[list[dict], int]:
+    """Add searches the model skipped, so every title variant is searched and
+    the first (most common) title gets enough pages to reach the target.
+    The model still decides first; this only fills gaps. Returns (calls, number added)."""
+    variants = plan.title_variants or []
+    if not variants:
+        return calls, 0
+    pages_for_target = min(MAX_PAGE, max(1, math.ceil(plan.target_postings / 50)))
+    wanted = [(v, 1) for v in variants] + [(variants[0], p) for p in range(2, pages_for_target + 1)]
+    have = {(c["what"].lower(), c["page"]) for c in calls}
+    extra = [
+        {"what": v, "page": p}
+        for v, p in wanted
+        if (v.lower(), p) not in have
+    ]
+    room = MAX_TOOL_CALLS - len(calls)
+    extra = safe_calls(extra[: max(room, 0)], plan)
+    return calls + extra, len(extra)
+
+
 def fetch_postings(state: AgentState) -> dict:
     """Run the planned searches, then drop duplicates and off-topic titles."""
     plan = SearchPlan(**state["search_plan"])
@@ -184,6 +204,9 @@ def fetch_postings(state: AgentState) -> dict:
         calls = safe_calls(default_calls(plan), plan)
         if not notes:
             notes.append("Model made no valid search calls; used default searches.")
+    calls, added = top_up_calls(calls, plan)
+    if added:
+        notes.append(f"Added {qty(added, 'search')} the model skipped, so every title variant and the target are covered.")
 
     new_postings: list[dict] = []
     totals: dict = {}
