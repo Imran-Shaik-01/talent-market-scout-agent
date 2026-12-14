@@ -1,0 +1,179 @@
+"""Graph nodes: intake, clarity check, the pause, and routing."""
+from typing import Any, Literal
+
+from langgraph.types import interrupt
+
+from src.scout.llm import get_llm
+from src.scout.state import AgentState, ClarityCheck
+
+MAX_CLARIFY_ROUNDS = 2
+
+# Job titles that are too broad to search without a follow-up question.
+VAGUE_ROLES = {
+    "engineer", "developer", "manager", "analyst", "consultant",
+    "executive", "assistant", "officer", "specialist", "associate",
+    "scientist", "designer", "technician", "administrator",
+}
+
+
+# ---------- Node 1: intake ----------
+def intake(state: AgentState) -> dict:
+    """Clean the raw request and set starting values."""
+    role = (state.get("role") or "").strip()
+    location = (state.get("location") or "").strip()
+    return {
+        "role": role,
+        "location": location,
+        "seniority": (state.get("seniority") or "").strip() or None,
+        "work_mode": (state.get("work_mode") or "").strip() or None,
+        "currency": (state.get("currency") or "").strip() or None,
+        "needs_clarification": False,
+        "clarifying_questions": [],
+        "clarifying_answers": [],
+        "clarify_rounds": 0,
+        "retry_count": 0,
+        "run_notes": [f"Request received: role='{role}', location='{location}'."],
+    }
+
+
+# ---------- Node 2: check_clarity ----------
+def _build_prompt(state: AgentState) -> str:
+    history = state.get("qa_history", [])
+    history_text = "\n".join(f"- {h}" for h in history) if history else "None yet."
+    return f"""You check hiring requests for a job-market research agent.
+
+Request:
+- Role: {state.get("role") or "(missing)"}
+- Location: {state.get("location") or "(missing)"}
+- Seniority: {state.get("seniority") or "not given"}
+- Work mode: {state.get("work_mode") or "not given"}
+- Currency: {state.get("currency") or "not given"}
+
+Earlier questions and answers:
+{history_text}
+
+Decide if this request is clear enough to search a job board.
+Ask a question ONLY if the missing detail would change the search results a lot.
+Examples: "Engineer" (software, civil or mechanical?), "Texas" (whole state or one city?).
+
+Rules:
+- Ask at most 3 short questions.
+- Never repeat a question that was already answered.
+- If an answer is vague (like "any" or "not sure"), do NOT ask again. Pick a sensible
+  default and write it in "assumptions".
+- If the request is clear, set is_clear to true and leave questions empty.
+- Use the answers to rewrite "role" and "location" (for example "Software Engineer",
+  "Dallas, Texas"). If nothing changes, return them unchanged.
+"""
+
+
+def run_clarity_llm(state: AgentState) -> ClarityCheck:
+    """Ask Gemini for a structured ClarityCheck."""
+    llm = get_llm().with_structured_output(ClarityCheck)
+    result = llm.invoke(_build_prompt(state))
+    if result is None:
+        raise ValueError("LLM returned no structured output")
+    return result
+
+
+def rule_based_check(state: AgentState) -> ClarityCheck:
+    """Simple backup when the LLM fails. Only asks in the first round."""
+    if state.get("clarify_rounds", 0) > 0:
+        return ClarityCheck(
+            is_clear=True,
+            assumptions=["Answers accepted as given (LLM check unavailable)."],
+        )
+    role = (state.get("role") or "").lower()
+    location = state.get("location") or ""
+    questions = []
+    if not role:
+        questions.append("What job title are you hiring for?")
+    elif role in VAGUE_ROLES:
+        questions.append(
+            f"What kind of {role} do you mean (for example software, civil or mechanical)?"
+        )
+    if not location:
+        questions.append("Which city or region should we search in?")
+    return ClarityCheck(
+        is_clear=not questions, questions=questions, reason="rule-based fallback"
+    )
+
+
+def check_clarity(state: AgentState) -> dict:
+    """Decide if we must pause and ask the user."""
+    if state.get("clarify_rounds", 0) >= MAX_CLARIFY_ROUNDS:
+        return {
+            "needs_clarification": False,
+            "clarifying_questions": [],
+            "run_notes": [
+                "Clarification limit reached; continuing with best-guess assumptions."
+            ],
+        }
+
+    notes: list[str] = []
+    try:
+        check = run_clarity_llm(state)
+    except Exception as e:  # any LLM or network failure
+        check = rule_based_check(state)
+        notes.append(
+            f"Clarity check LLM failed ({type(e).__name__}); used rule-based fallback."
+        )
+
+    questions = [q.strip() for q in check.questions if q and q.strip()][:3]
+    needs = (not check.is_clear) and bool(questions)
+    notes += [f"Assumption: {a}" for a in check.assumptions]
+
+    update: dict[str, Any] = {
+        "needs_clarification": needs,
+        "clarifying_questions": questions if needs else [],
+    }
+    # Only refine role/location once we are done asking.
+    if not needs:
+        for field in ("role", "location"):
+            new = (getattr(check, field) or "").strip()
+            if new and new != state.get(field):
+                update[field] = new
+                notes.append(f"{field.capitalize()} refined: '{state.get(field)}' -> '{new}'.")
+    update["run_notes"] = notes
+    return update
+
+
+# ---------- Node 3: ask_user (the pause) ----------
+def _normalise_answers(reply: Any, count: int) -> list[str]:
+    """Turn whatever the UI sends back into exactly `count` answer strings."""
+    if reply is None:
+        reply = []
+    elif isinstance(reply, str):
+        reply = [reply]
+    elif isinstance(reply, dict):
+        reply = list(reply.values())
+    elif not isinstance(reply, (list, tuple)):
+        reply = [str(reply)]
+    answers = [str(a).strip() or "(no answer)" for a in reply][:count]
+    answers += ["(no answer)"] * (count - len(answers))
+    return answers
+
+
+def ask_user(state: AgentState) -> dict:
+    """Pause the graph. The graph restarts THIS node when resumed,
+    so nothing with side effects goes before interrupt()."""
+    questions = state["clarifying_questions"]
+    reply = interrupt({"type": "clarify", "questions": questions})
+    answers = _normalise_answers(reply, len(questions))
+    return {
+        "clarifying_answers": answers,
+        "qa_history": [f"Q: {q} | A: {a}" for q, a in zip(questions, answers)],
+        "clarify_rounds": state.get("clarify_rounds", 0) + 1,
+        "needs_clarification": False,
+        "run_notes": [f"User answered {len(answers)} clarifying question(s)."],
+    }
+
+
+# ---------- Routing decision 1: clarify or skip ----------
+def route_after_clarity(state: AgentState) -> Literal["ask_user", "plan_search"]:
+    return "ask_user" if state.get("needs_clarification") else "plan_search"
+
+
+# ---------- Placeholder for Phase 3 ----------
+def plan_search(state: AgentState) -> dict:
+    return {"run_notes": ["Search planning will be added in Phase 3."]}
