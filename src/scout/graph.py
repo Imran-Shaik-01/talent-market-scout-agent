@@ -2,12 +2,15 @@
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 
-from src.scout.nodes import (
-    ask_user,
-    check_clarity,
-    intake,
+from src.scout.nodes import ask_user, check_clarity, intake, route_after_clarity
+from src.scout.search_nodes import (
+    analyse,
+    broaden,
+    fetch_postings,
     plan_search,
-    route_after_clarity,
+    review_plan,
+    route_after_fetch,
+    route_after_plan,
 )
 from src.scout.state import AgentState
 
@@ -20,15 +23,37 @@ def build_graph(checkpointer=None):
     builder.add_node("check_clarity", check_clarity)
     builder.add_node("ask_user", ask_user)
     builder.add_node("plan_search", plan_search)
+    builder.add_node("review_plan", review_plan)
+    builder.add_node("fetch_postings", fetch_postings)
+    builder.add_node("broaden", broaden)
+    builder.add_node("analyse", analyse)
 
     builder.add_edge(START, "intake")
     builder.add_edge("intake", "check_clarity")
+
+    # Decision 1: clarify or skip
     builder.add_conditional_edges(
         "check_clarity",
         route_after_clarity,
         {"ask_user": "ask_user", "plan_search": "plan_search"},
     )
     builder.add_edge("ask_user", "check_clarity")  # re-check after the answers
-    builder.add_edge("plan_search", END)
+
+    # Optional second pause: approve the plan
+    builder.add_conditional_edges(
+        "plan_search",
+        route_after_plan,
+        {"review_plan": "review_plan", "fetch_postings": "fetch_postings"},
+    )
+    builder.add_edge("review_plan", "fetch_postings")
+
+    # Decision 2: enough postings, or broaden and fetch again
+    builder.add_conditional_edges(
+        "fetch_postings",
+        route_after_fetch,
+        {"broaden": "broaden", "analyse": "analyse"},
+    )
+    builder.add_edge("broaden", "fetch_postings")
+    builder.add_edge("analyse", END)
 
     return builder.compile(checkpointer=checkpointer or MemorySaver())

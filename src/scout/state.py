@@ -23,11 +23,14 @@ class JobPosting(BaseModel):
 
 class SearchPlan(BaseModel):
     """What the agent decided to search for."""
-    title_variants: list[str] = Field(default_factory=list)
-    location: str = ""
-    country: str = "us"
-    max_days_old: int = 30
-    target_postings: int = 100
+    title_variants: list[str] = Field(
+        default_factory=list,
+        description="2 to 4 job titles employers really use for this role. Most common first.",
+    )
+    location: str = Field(default="", description="City, state or region to search.")
+    country: str = Field(default="us", description="2-letter Adzuna country code, e.g. us, in, gb.")
+    max_days_old: int = Field(default=30, description="Only postings from the last N days.")
+    target_postings: int = Field(default=100, description="How many postings we would like in total.")
 
 
 class ClarityCheck(BaseModel):
@@ -59,6 +62,7 @@ class AgentState(TypedDict, total=False):
     seniority: Optional[str]
     work_mode: Optional[str]      # remote / on-site / hybrid
     currency: Optional[str]
+    require_plan_approval: bool   # True = pause so the user can approve the search plan
 
     # Step 2: clarify (human-in-the-loop)
     needs_clarification: bool
@@ -68,10 +72,12 @@ class AgentState(TypedDict, total=False):
     clarify_rounds: int                             # how many times we paused
 
     # Step 3: plan and fetch
-    search_plan: dict
-    postings: list[dict]
-    retry_count: int
+    search_plan: dict                               # a SearchPlan as a dict
+    postings: list[dict]                            # deduped, relevant postings (replaced each fetch)
+    retry_count: int                                # broaden retries used (max 2)
     fetch_errors: Annotated[list[str], operator.add]
+    fetch_failed: bool                              # True if every API call failed
+    variant_totals: dict                            # title -> total jobs Adzuna says exist
 
     # Step 4: analysis
     analysis: dict

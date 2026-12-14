@@ -187,6 +187,8 @@ ADZUNA_APP_KEY=your_app_key_here
 - **Tool errors:** tools return an `error` field instead of raising, so the graph can decide to retry or broaden.
 - **Checkpointer:** `MemorySaver`; each run uses a `thread_id` in `config={"configurable": {"thread_id": ...}}`.
 - **State** is a TypedDict (simple to explain field by field). Data models are Pydantic.
+- **State** is a TypedDict (simple to explain field by field). Data models are Pydantic.
+- Gemini model is set in .env as GEMINI_MODEL (default gemini-2.5-flash didn't work on the user's key).
 
 ## 8. Plan for the remaining phases (guidance)
 

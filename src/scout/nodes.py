@@ -172,8 +172,3 @@ def ask_user(state: AgentState) -> dict:
 # ---------- Routing decision 1: clarify or skip ----------
 def route_after_clarity(state: AgentState) -> Literal["ask_user", "plan_search"]:
     return "ask_user" if state.get("needs_clarification") else "plan_search"
-
-
-# ---------- Placeholder for Phase 3 ----------
-def plan_search(state: AgentState) -> dict:
-    return {"run_notes": ["Search planning will be added in Phase 3."]}

@@ -74,11 +74,12 @@ def search_jobs(
         "app_id": app_id,
         "app_key": app_key,
         "what": what,
-        "where": where,
         "max_days_old": max_days_old,
         "results_per_page": min(results_per_page, 50),
         "content-type": "application/json",
     }
+    if where and where.strip():
+        params["where"] = where.strip()
     url = f"{BASE_URL}/{country}/search/{page}"
 
     last_error: Optional[str] = None
