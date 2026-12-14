@@ -9,6 +9,13 @@ MAX_VARIANTS = 5
 MIN_POSTINGS = 15   # fewer relevant postings than this = "too few", so we broaden
 MAX_RETRIES = 2
 
+
+def qty(n: int, singular: str, plural: str | None = None) -> str:
+    """Count plus the right word: '1 posting' or '2 postings'."""
+    word = singular if n == 1 else (plural if plural is not None else f"{singular}s")
+    return f"{n} {word}"
+
+
 SENIORITY_WORDS = {
     "senior", "junior", "sr", "jr", "lead", "principal", "staff", "entry", "level", "intern",
 }

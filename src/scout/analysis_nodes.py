@@ -5,7 +5,7 @@ from langgraph.types import Send
 
 from src.scout.demand import demand_stats
 from src.scout.llm import call_with_retry, get_llm
-from src.scout.planning import MIN_POSTINGS
+from src.scout.planning import MIN_POSTINGS, qty
 from src.scout.salary import salary_stats
 from src.scout.skills import count_skills, keyword_skills
 from src.scout.state import AgentState, BatchInput, BatchSkills
@@ -144,6 +144,7 @@ def analyse_batch(state: BatchInput) -> dict:
 
 # ---------- Node: merge_analysis ----------
 def merge_analysis(state: AgentState) -> dict:
+    """Turn batch skills, demand and pay into one analysis the brief can use."""
     postings = state.get("postings", [])
     plan = state.get("search_plan") or {}
     notes: list[str] = []
@@ -187,7 +188,7 @@ def merge_analysis(state: AgentState) -> dict:
 
     if total:
         summary = (
-            f"Analysed {total} postings in {len(batches)} batch(es); "
+            f"Analysed {total} postings in {qty(len(batches), 'batch')}; "
             f"{pay['postings_with_pay']} disclose pay ({pay['share_with_pay']:.0%})"
         )
         if top_skills:
@@ -195,15 +196,26 @@ def merge_analysis(state: AgentState) -> dict:
         notes.append(summary + ".")
     else:
         notes.append("No postings to analyse; the analysis is empty.")
-    if pay["predicted_excluded"]:
+    predicted = pay["predicted_excluded"]
+    if predicted == 1:
         notes.append(
-            f"{pay['predicted_excluded']} postings only had an estimated salary from Adzuna; "
+            "1 posting only had an estimated salary from Adzuna; "
+            "it is left out of the pay figures."
+        )
+    elif predicted:
+        notes.append(
+            f"{predicted} postings only had an estimated salary from Adzuna; "
             "they are left out of the pay figures."
         )
-    if pay["outliers_dropped"]:
-        notes.append(f"{pay['outliers_dropped']} postings had salary values that looked wrong and were dropped.")
+    dropped = pay["outliers_dropped"]
+    if dropped == 1:
+        notes.append("1 posting had a salary value that looked wrong and was dropped.")
+    elif dropped:
+        notes.append(f"{dropped} postings had salary values that looked wrong and were dropped.")
     converted = pay["converted_hourly"] + pay["converted_monthly"]
-    if converted:
+    if converted == 1:
+        notes.append("1 salary was converted to annual (hourly x 2080, monthly x 12).")
+    elif converted:
         notes.append(f"{converted} salaries were converted to annual (hourly x 2080, monthly x 12).")
 
     return {"analysis": analysis, "run_notes": notes}

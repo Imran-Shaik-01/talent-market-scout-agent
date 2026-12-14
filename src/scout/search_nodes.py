@@ -13,6 +13,7 @@ from src.scout.planning import (
     dedupe_postings,
     filter_relevant,
     guess_country,
+    qty,
     sanitize_plan,
 )
 from src.scout.state import AgentState, SearchPlan
@@ -170,6 +171,7 @@ def safe_calls(raw_calls: list[dict], plan: SearchPlan) -> list[dict]:
 
 
 def fetch_postings(state: AgentState) -> dict:
+    """Run the planned searches, then drop duplicates and off-topic titles."""
     plan = SearchPlan(**state["search_plan"])
     attempt = state.get("retry_count", 0)
     notes: list[str] = []
@@ -202,13 +204,16 @@ def fetch_postings(state: AgentState) -> dict:
     combined = list(state.get("postings") or []) + new_postings
     unique = dedupe_postings(combined)
     relevant = filter_relevant(unique, plan.title_variants)
+    fetched = len(new_postings)
+    dupes = len(combined) - len(unique)
+    off_topic = len(unique) - len(relevant)
     notes.append(
-        f"Search {attempt + 1}: {ok_calls}/{len(calls)} API calls worked, "
-        f"{len(new_postings)} postings fetched; {len(combined) - len(unique)} duplicates removed, "
-        f"{len(unique) - len(relevant)} off-topic dropped; {len(relevant)} relevant postings in total."
+        f"Search {attempt + 1}: {ok_calls}/{qty(len(calls), 'API call')} worked, "
+        f"{qty(fetched, 'posting')} fetched; {qty(dupes, 'duplicate')} removed, "
+        f"{off_topic} off-topic dropped; {qty(len(relevant), 'relevant posting')} in total."
     )
     if errors:
-        notes.append(f"{len(errors)} API call(s) failed; see fetch errors.")
+        notes.append(f"{qty(len(errors), 'API call')} failed; see fetch errors.")
 
     return {
         "postings": relevant,

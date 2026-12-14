@@ -5,10 +5,18 @@ from src.scout.planning import (
     dedupe_postings,
     filter_relevant,
     guess_country,
+    qty,
     sanitize_plan,
 )
 from src.scout.state import SearchPlan
 from tests.helpers import make_posting
+
+
+def test_qty_uses_singular_only_for_one():
+    assert qty(1, "posting") == "1 posting"
+    assert qty(0, "posting") == "0 postings"
+    assert qty(42, "relevant posting") == "42 relevant postings"
+    assert qty(1, "salary", "salaries") == "1 salary"
 
 
 def test_dedupe_by_id_and_by_title_company_location():

@@ -5,6 +5,7 @@ from typing import Any, Literal
 from langgraph.types import interrupt
 
 from src.scout.llm import call_with_retry, get_llm
+from src.scout.planning import qty
 from src.scout.state import AgentState, ClarityCheck
 
 MAX_CLARIFY_ROUNDS = 2
@@ -182,7 +183,7 @@ def ask_user(state: AgentState) -> dict:
         "qa_history": [f"Q: {q} | A: {a}" for q, a in zip(questions, answers)],
         "clarify_rounds": state.get("clarify_rounds", 0) + 1,
         "needs_clarification": False,
-        "run_notes": [f"User answered {len(answers)} clarifying question(s)."],
+        "run_notes": [f"User answered {qty(len(answers), 'clarifying question')}."],
     }
 
 

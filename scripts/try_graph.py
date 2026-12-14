@@ -12,6 +12,7 @@ import uuid
 from langgraph.types import Command
 
 from src.scout.graph import build_graph
+from src.scout.planning import qty
 
 EDIT_KEYS = {
     "titles": "title_variants", "title_variants": "title_variants",
@@ -47,7 +48,7 @@ def print_analysis(a: dict) -> None:
     demand, pay, skills = a["demand"], a["compensation"], a["skills"]
     rec, emp = demand["recency"], demand["employers"]
     print("\n--- Analysis ---")
-    print(f"Postings analysed: {a['postings_analysed']} ({a['batches']} batch(es))")
+    print(f"Postings analysed: {a['postings_analysed']} ({qty(a['batches'], 'batch')})")
     print(f"Recency: median age {rec['median_age_days']} days; "
           f"{pct(rec['share_last_14_days'])} posted in the last 14 days")
     tops = ", ".join(f"{e['employer']} ({e['postings']})" for e in emp["top"][:5]) or "none"

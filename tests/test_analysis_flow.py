@@ -101,6 +101,28 @@ def test_partial_llm_output_is_filled_by_fallback(monkeypatch):
     assert a["skills"]["extraction"]["keyword_fallback_postings"] == 19
 
 
+def test_single_pay_notes_use_singular():
+    state = {
+        "postings": [
+            {"id": "1", "salary_min": 40, "salary_max": 50, "currency": "USD", "salary_is_predicted": False},
+            {"id": "2", "salary_min": 2, "salary_max": 3, "currency": "USD", "salary_is_predicted": False},
+            {"id": "3", "salary_min": 70_000, "salary_max": 90_000, "currency": "USD", "salary_is_predicted": True},
+        ],
+        "search_plan": {"country": "us"},
+        "currency": "USD",
+        "batch_results": [{"batch_id": 0, "size": 3, "rows": [], "fallback_used": 0}],
+        "retry_count": 0,
+        "fetch_failed": False,
+        "fetch_errors": [],
+        "variant_totals": {},
+    }
+    notes = analysis_nodes.merge_analysis(state)["run_notes"]
+    assert "1 posting only had an estimated salary from Adzuna; it is left out of the pay figures." in notes
+    assert "1 posting had a salary value that looked wrong and was dropped." in notes
+    assert "1 salary was converted to annual (hourly x 2080, monthly x 12)." in notes
+    assert any(n.startswith("Analysed 3 postings in 1 batch;") for n in notes)
+
+
 def test_no_postings_gives_empty_analysis(monkeypatch):
     snap = _run(monkeypatch, lambda a: ok([]))
     a = snap.values["analysis"]

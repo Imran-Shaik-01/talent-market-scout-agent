@@ -22,6 +22,14 @@ def _use_fake(monkeypatch, fn):
     return fake
 
 
+def test_search_note_uses_singular_for_one_posting(monkeypatch):
+    _use_fake(monkeypatch, lambda a: ok([make_posting(1, title=a["what"])]))
+    graph, cfg = _run(monkeypatch)
+    notes = " ".join(graph.get_state(cfg).values["run_notes"])
+    assert "1 posting fetched" in notes
+    assert "1 API call worked" in notes
+
+
 def test_enough_postings_no_retry(monkeypatch):
     graph, cfg = _run(monkeypatch)
     values = graph.get_state(cfg).values

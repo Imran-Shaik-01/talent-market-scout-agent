@@ -54,6 +54,7 @@ class ClarityCheck(BaseModel):
     )
     reason: str = ""
 
+
 class PostingSkills(BaseModel):
     """Skills found in ONE posting."""
     index: int = Field(description="The number in square brackets in front of the posting.")
