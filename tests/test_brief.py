@@ -28,7 +28,11 @@ def make_analysis(n=40, pay=True, retries=0, fetch_failed=False, skills_each=("S
         "market_counts_by_title": {"Data Analyst": 194},
         "compensation": salary_stats(postings, "INR"),
         "skills": {"top": count_skills(per_posting, n), "postings_with_skills": n, "extraction": {}},
-        "search": {"retries_used": retries, "fetch_failed": fetch_failed, "final_plan": {"max_days_old": 30}},
+        "search": {
+            "retries_used": retries,
+            "fetch_failed": fetch_failed,
+            "final_plan": {"max_days_old": 30, "title_variants": ["Data Analyst"]},
+        },
     }
 
 
@@ -83,9 +87,11 @@ def test_empty_analysis_gives_one_low_insight():
 # ---------- outlook ----------
 def test_outlook_big_busy_market_is_hard_to_fill():
     _, analysis = make_analysis(n=60)  # 60 fresh postings from 30 employers
+    analysis["market_counts_by_title"]["Data Analyst"] = 250
     out = brief.compute_outlook(analysis)
     assert out.label == "Hard to fill"
-    assert "60 relevant postings" in out.reason
+    assert "250 postings for the primary title" in out.reason
+    assert "60% posted" in out.reason
 
 
 def test_outlook_small_market_is_favourable():
@@ -93,6 +99,17 @@ def test_outlook_small_market_is_favourable():
     for p in postings:
         p["created"] = "2020-01-01T00:00:00Z"  # old postings: nobody is hiring right now
     analysis["demand"] = demand_stats(postings)
+    analysis["market_counts_by_title"]["Data Analyst"] = 20
+    assert brief.compute_outlook(analysis).label == "Favourable"
+
+
+def test_outlook_uses_market_count_instead_of_sample_size():
+    _, analysis = make_analysis(n=60)
+    analysis["market_counts_by_title"]["Data Analyst"] = 40
+    assert brief.compute_outlook(analysis).label == "Competitive"
+    analysis["market_counts_by_title"]["Data Analyst"] = 10
+    analysis["demand"]["recency"]["share_last_14_days"] = 0.1
+    analysis["demand"]["employers"]["distinct"] = 5
     assert brief.compute_outlook(analysis).label == "Favourable"
 
 
@@ -131,7 +148,7 @@ def test_title_candidates_and_pick_title():
 # ---------- warning ----------
 def test_warning_cases():
     _, ok_analysis = make_analysis()
-    assert brief.build_warning(ok_analysis) is None
+    assert "descriptions may be truncated" in brief.build_warning(ok_analysis)
     _, widened = make_analysis(retries=1)
     assert "broadened 1 time" in brief.build_warning(widened)
     _, thin = make_analysis(n=5, retries=2)
@@ -185,7 +202,14 @@ def test_write_brief_uses_good_llm_output(monkeypatch):
     assert b.recommendations.job_title == "Data Analyst"
     assert b.hiring_outlook.label in ("Favourable", "Competitive", "Hard to fill")
     assert b.run_notes.questions_and_answers == ["Q: Which city? | A: Bangalore"]
-    assert b.run_notes.assumptions == ["Whole city, not the state."]
+    assert b.run_notes.assumptions == []
+    assert b.data_warning and "descriptions may be truncated" in b.data_warning
+    assert all(not insight.evidence or len(insight.evidence) <= 3 for insight in b.insights)
+    assert all(
+        evidence.id in {posting["id"] for posting in _state()["postings"]}
+        for insight in b.insights
+        for evidence in insight.evidence
+    )
     assert b.run_notes.postings_analysed == 40
     assert out["brief_markdown"].startswith("# Talent Market Brief: Data Analyst, Bangalore")
 
@@ -254,7 +278,28 @@ def test_markdown_for_clear_request_says_no_questions():
     state["qa_history"] = []
     md = brief_nodes.write_brief(state)["brief_markdown"]
     assert "None. The request was clear." in md
-    assert "> **Warning:**" not in md
+    assert "descriptions may be truncated" in md
+
+
+def test_markdown_escapes_untrusted_evidence_and_rejects_unsafe_link():
+    state = _state(n=1)
+    state["postings"][0].update({
+        "title": "<script>alert(1)</script> `[unsafe](javascript:alert(1))`",
+        "company": "<script>alert(1)</script>",
+        "url": "javascript:alert(1)",
+    })
+    # Keep one skill insight so its example posting appears in rendered evidence.
+    state["analysis"]["skills"]["top"] = [{
+        "skill": "SQL",
+        "count": 1,
+        "share": 1.0,
+        "example_ids": [state["postings"][0]["id"]],
+    }]
+    out = brief_nodes.write_brief(state)
+    md = out["brief_markdown"]
+    assert "[unsafe](javascript:alert" not in md
+    assert "&lt;script&gt;" in md
+    assert r"\`" in md
 
 
 # ---------- the whole graph ----------

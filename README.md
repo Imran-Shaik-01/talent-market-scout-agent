@@ -33,6 +33,7 @@ intake -> check_clarity --(unclear)--> ask_user (interrupt) --+
 - **Skills** are counted once per posting, and spelling variants are merged (e.g. Postgres = PostgreSQL).
 - **Confidence tags:** High = 30 or more postings behind the finding, Medium = 10 to 29, Low = fewer than 10. Pay findings drop one level when pay is spread widely. The thresholds are shown in every brief.
 - **Write-up:** see [WRITEUP.md](WRITEUP.md) for architecture, human-in-the-loop, failure modes and next steps.
+- **Skill caveat:** the brief marks skill insights Low confidence because Adzuna descriptions may be truncated.
 - **Hiring outlook** is exactly one of Favourable / Competitive / Hard to fill, with a one-line reason. It is a demand-side estimate (volume, freshness, number of employers), because Adzuna has no data about candidate supply.
 - **Failures never crash the run.** Every LLM step has a rule-based fallback, and every fallback is written into the run notes. On a rate limit, timeout or missing model, the agent switches to `GEMINI_FALLBACK_MODEL`.
 
@@ -45,7 +46,7 @@ git clone https://github.com/Imran-Shaik-01/talent-market-scout-agent.git
 cd talent-market-scout-agent
 python3.12 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 cp .env.example .env     # then add your keys
 ```
 
@@ -53,7 +54,7 @@ Keys needed in `.env`:
 
 - `GOOGLE_API_KEY`: Gemini key from https://aistudio.google.com
 - `ADZUNA_APP_ID` and `ADZUNA_APP_KEY`: free keys from https://developer.adzuna.com
-- `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL`: optional. Run `python -m scripts.try_models` to see which models work on your key.
+- `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL`: optional. Run `python -m scripts.list_models` to see which models your key can access before the demo.
 
 ## Run
 
@@ -70,6 +71,8 @@ npm install
 npm run dev          # open http://localhost:5173
 ```
 
+When `API_ACCESS_TOKEN` is configured, the browser asks for it on first API use and keeps it only in the current tab session. Production mode (`ENVIRONMENT=production`) requires a token at least 32 characters long and hides FastAPI docs. Set `ALLOWED_ORIGINS` to the exact deployed UI origin. The token must be shared with authorized users out-of-band; do not put it in a public Vite build.
+
 **Command line** (answers any pause with defaults and prints timing):
 
 ```bash
@@ -82,16 +85,22 @@ python -m scripts.time_graph "Data Analyst" "Bangalore"
 python -m scripts.make_samples
 ```
 
+## Deployment
+
+`render.yaml` and the root `Dockerfile` provide a single-worker API service template for Render. Supply `GOOGLE_API_KEY`, both Adzuna credentials, a random `API_ACCESS_TOKEN` of at least 32 characters, `ALLOWED_ORIGINS` set to the deployed UI origin, and accessible Gemini model names in the Render dashboard. Build the static React UI separately on Vercel from `frontend/`, setting `VITE_API_URL` to the API service URL. The browser asks authorized users for the API token; do not bake it into the Vite build. Deployment is not yet published, so no live URL is listed.
+
 ## Sample runs
 
 - `samples/01_clear_data_analyst_bangalore/`: clear request, no pause.
 - `samples/02_ambiguous_engineer_texas/`: ambiguous request; the agent paused, asked 2 questions and resumed.
 
 Each folder has `brief.json`, `brief.md` and `questions.md`.
+The checked-in briefs are historical snapshots and are explicitly marked as such; regenerate them with the current code and working API keys before submission so they include posting evidence and revised outlook results.
 
 ## Tests
 
 ```bash
+pip install -r requirements-dev.txt
 pytest -q
 ```
 
@@ -101,10 +110,12 @@ All tests use mocks. No real API calls and no keys are needed, which is what CI 
 
 - **Fetch depth.** The model chooses how many Adzuna pages to fetch, and often takes one page (50 postings). The number of "relevant postings" can therefore be lower than the real market size, and the outlook is only as good as that sample.
 - **Short job descriptions.** Adzuna returns shortened descriptions, so skills that appear only later in a posting are missed. Skill percentages are probably lower than reality.
+- **Search filters.** Seniority is added as a title query; work mode is not applied because the API does not expose a dependable filter. Salary currency is not converted; a requested currency that differs from the market currency is called out.
 - **Pay is often missing.** In many markets (India especially) few postings state pay. The agent reports the disclosure share and tags pay findings with low confidence instead of guessing.
 - **Outlook is demand-only.** There is no data on how many candidates exist.
-- **Assumptions in run notes** (for example "assumed mid-level") are written by the LLM and are not always applied to the search.
-- **In-memory checkpointer.** `MemorySaver` loses paused runs if the server restarts.
+- **Single-worker only.** The run registry and `MemorySaver` are in process memory; run one API worker. Multiple workers or a restart can lose run state and paused conversations.
+- **No hosted demo yet.** The repository has no deployed app or demo recording link. Add those URLs here when published.
+- **Live model access.** Model names depend on the Google key and its available API; verify them with `python -m scripts.list_models` before presenting.
 - **Supported countries:** us, in, gb, au, ca, sg, de, fr, nl, nz (the countries Adzuna supports, as configured in `src/scout/tools/adzuna.py`).
 - **Long-term memory (Store)** is not implemented.
 

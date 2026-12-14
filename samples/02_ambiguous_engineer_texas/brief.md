@@ -1,5 +1,7 @@
 # Talent Market Brief: Software Engineer, Dallas, Texas
 
+> **Historical snapshot:** Regenerate this sample before submission. It predates source-linked evidence, revised outlook thresholds, and skill filtering.
+
 ## Summary
 
 In Dallas, Texas, there are 172 relevant postings analysed from 89 employers hiring for Software Engineer roles. The hiring outlook is hard to fill because demand is high, with 63% posted in the last 14 days.
@@ -17,9 +19,9 @@ In Dallas, Texas, there are 172 relevant postings analysed from 89 employers hir
 | 89 employers are hiring. Top: IBM (16), Elastic (12), Accenture (6). The top 5 employers hold 27% of postings that name an employer. | High | 172 |
 | 28 of 172 postings (16%) disclose pay. | High | 172 |
 | Median pay is USD 137,250 per year; the middle 50% earn USD 108,530 to USD 173,794. | Medium | 28 |
-| AI is requested in 23 of 172 postings (13%). | Medium | 23 |
-| IBM technology is requested in 15 of 172 postings (9%). | Medium | 15 |
-| Java is requested in 15 of 172 postings (9%). | Medium | 15 |
+| AI is requested in 23 of 172 postings (13%). | Low | 23 |
+| IBM technology is requested in 15 of 172 postings (9%). | Low | 15 |
+| Java is requested in 15 of 172 postings (9%). | Low | 15 |
 
 ## Recommendations
 
@@ -38,8 +40,7 @@ In Dallas, Texas, there are 172 relevant postings analysed from 89 employers hir
 
 **Assumptions**
 
-- Defaulted seniority to Mid-level
-- Defaulted work mode to Hybrid
+- None. The saved assumptions from this historical run were not applied to its search.
 
 **Other notes**
 
@@ -56,7 +57,8 @@ In Dallas, Texas, there are 172 relevant postings analysed from 89 employers hir
 - Analysed 172 postings in 2 batches; 28 disclose pay (16%); top skill: AI.
 - 144 postings only had an estimated salary from Adzuna; they are left out of the pay figures.
 - The hiring outlook is a demand-side estimate (listings, freshness, number of employers); Adzuna gives no data on how many candidates exist.
+- Historical snapshot: refresh with the current evidence and outlook rules before submission.
 
 ---
-*Confidence tags: High = 30+ postings behind the finding; Medium = 10 to 29; Low = fewer than 10. Pay findings drop one level when pay is spread widely. The hiring outlook is a demand-side estimate; Adzuna cannot tell us how many candidates exist.*
+*Confidence tags: High = 30+ postings behind the finding; Medium = 10 to 29; Low = fewer than 10. Skill findings are Low confidence because descriptions may be truncated. Pay findings drop one level when pay is spread widely. The hiring outlook is a demand-side estimate; Adzuna cannot tell us how many candidates exist.*
 

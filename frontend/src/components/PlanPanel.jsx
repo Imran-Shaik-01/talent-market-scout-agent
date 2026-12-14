@@ -30,7 +30,8 @@ export default function PlanPanel({ plan, onApprove, onEdit, busy }) {
         <span className="pause-tag">Paused</span> Review the search plan
       </h2>
       <p className="muted">
-        Country: <strong>{(plan.country || "").toUpperCase()}</strong>. Edit anything below, or approve as it is.
+        Country: <strong>{(plan.country || "").toUpperCase()}</strong>. Edit anything below, or
+        approve as it is.
       </p>
       <label>
         Job titles to search (comma separated)
@@ -43,11 +44,17 @@ export default function PlanPanel({ plan, onApprove, onEdit, busy }) {
         </label>
         <label>
           Posted in the last (days)
-          <input type="number" min="1" max="90" value={days} onChange={(e) => setDays(e.target.value)} />
+          <input type="number" min="1" max="365" value={days} onChange={(e) => setDays(e.target.value)} />
         </label>
         <label>
           Target postings
-          <input type="number" min="10" max="500" value={target} onChange={(e) => setTarget(e.target.value)} />
+          <input
+            type="number"
+            min="10"
+            max="300"
+            value={target}
+            onChange={(e) => setTarget(e.target.value)}
+          />
         </label>
       </div>
       <div className="row">

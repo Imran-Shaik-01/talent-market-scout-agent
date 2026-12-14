@@ -2,7 +2,8 @@
   "role": "Software Engineer",
   "location": "Dallas, Texas",
   "summary": "In Dallas, Texas, there are 172 relevant postings analysed from 89 employers hiring for Software Engineer roles. The hiring outlook is hard to fill because demand is high, with 63% posted in the last 14 days.",
-  "data_warning": null,
+  "data_warning": "Historical snapshot generated before source evidence and the revised outlook and skill rules; regenerate before submission. Skill findings are directional because Adzuna descriptions may be truncated.",
+  "model_warning": null,
   "insights": [
     {
       "text": "172 relevant postings analysed (posted in the last 30 days).",
@@ -31,17 +32,17 @@
     },
     {
       "text": "AI is requested in 23 of 172 postings (13%).",
-      "confidence": "Medium",
+      "confidence": "Low",
       "evidence_count": 23
     },
     {
       "text": "IBM technology is requested in 15 of 172 postings (9%).",
-      "confidence": "Medium",
+      "confidence": "Low",
       "evidence_count": 15
     },
     {
       "text": "Java is requested in 15 of 172 postings (9%).",
-      "confidence": "Medium",
+      "confidence": "Low",
       "evidence_count": 15
     }
   ],
@@ -110,10 +111,7 @@
       "Q: Which city or region in Texas? | A: Dallas, Texas"
     ],
     "postings_analysed": 172,
-    "assumptions": [
-      "Defaulted seniority to Mid-level",
-      "Defaulted work mode to Hybrid"
-    ],
+    "assumptions": [],
     "notes": [
       "Request received: role='Engineer', location='Texas'.",
       "User answered 2 clarifying questions.",
@@ -127,7 +125,8 @@
       "Large set: splitting 172 postings into 2 batches of up to 100 for parallel analysis.",
       "Analysed 172 postings in 2 batches; 28 disclose pay (16%); top skill: AI.",
       "144 postings only had an estimated salary from Adzuna; they are left out of the pay figures.",
-      "The hiring outlook is a demand-side estimate (listings, freshness, number of employers); Adzuna gives no data on how many candidates exist."
+      "The hiring outlook is a demand-side estimate (listings, freshness, number of employers); Adzuna gives no data on how many candidates exist.",
+      "Historical snapshot: refresh with the current evidence and outlook rules before submission."
     ]
   }
 }

@@ -4,12 +4,16 @@ The LLM only writes the summary sentences and picks a job title from a list.
 """
 import re
 from collections import Counter
+from html import escape
+from urllib.parse import quote, urlsplit
 
 from src.scout.planning import MIN_POSTINGS, qty
+from src.scout.demand import company_key
 from src.scout.state import (
     HiringOutlook,
     Insight,
     MarketBrief,
+    PostingEvidence,
     Recommendations,
     SalaryBand,
     SkillRecommendation,
@@ -22,13 +26,17 @@ PAY_SPREAD_LIMIT = 0.5  # if the middle 50% of pay is wider than half the median
 LEVELS = ["Low", "Medium", "High"]
 
 # ---------- Hiring outlook thresholds (a demand-side estimate) ----------
-BIG_VOLUME = 50         # relevant postings we analysed
+BIG_VOLUME = 50         # primary-title market listings
 MEDIUM_VOLUME = 25
 FRESH_SHARE = 0.6       # share of postings from the last 14 days that counts as "hiring now"
 MANY_EMPLOYERS = 25
 
 MAX_INSIGHT_SKILLS = 3
 MAX_RECOMMENDED_SKILLS = 8
+SKILL_TRUNCATION_WARNING = (
+    "Skill findings are directional: Adzuna descriptions may be truncated, "
+    "so some requested skills can be missing."
+)
 
 
 # ---------- small formatting helpers ----------
@@ -62,13 +70,39 @@ def pay_is_mixed(pay: dict) -> bool:
 
 
 # ---------- Insights ----------
-def build_insights(analysis: dict) -> list[Insight]:
+def _evidence(
+    postings: list[dict],
+    ids: set[str] | None = None,
+    predicate=None,
+    limit: int = 3,
+) -> list[PostingEvidence]:
+    selected = []
+    for posting in postings:
+        posting_id = str(posting.get("id") or "")
+        if ids is not None and posting_id not in ids:
+            continue
+        if predicate is not None and not predicate(posting):
+            continue
+        selected.append(PostingEvidence(
+            id=posting_id,
+            title=str(posting.get("title") or ""),
+            company=posting.get("company"),
+            url=posting.get("url"),
+        ))
+        if len(selected) == limit:
+            break
+    return selected
+
+
+def build_insights(analysis: dict, postings: list[dict] | None = None) -> list[Insight]:
+    postings = postings or []
     total = analysis["postings_analysed"]
     if total == 0:
         return [Insight(
             text="No relevant postings were found, so there are no market findings to show.",
             confidence="Low",
             evidence_count=0,
+            evidence=[],
         )]
 
     demand, pay, skills = analysis["demand"], analysis["compensation"], analysis["skills"]["top"]
@@ -79,7 +113,12 @@ def build_insights(analysis: dict) -> list[Insight]:
     # 1. Volume
     text = f"{qty(total, 'relevant posting')} analysed"
     text += f" (posted in the last {days} days)." if days else "."
-    insights.append(Insight(text=text, confidence=confidence_for(total), evidence_count=total))
+    insights.append(Insight(
+        text=text,
+        confidence=confidence_for(total),
+        evidence_count=total,
+        evidence=_evidence(postings),
+    ))
 
     # 2. Recency
     if recency["with_date"]:
@@ -90,12 +129,16 @@ def build_insights(analysis: dict) -> list[Insight]:
             ),
             confidence=confidence_for(recency["with_date"]),
             evidence_count=recency["with_date"],
+            evidence=_evidence(postings, predicate=lambda p: bool(p.get("created"))),
         ))
 
     # 3. Employers
     with_employer = total - employers["postings_without_employer"]
     if employers["top"]:
         top = ", ".join(f"{e['employer']} ({e['postings']})" for e in employers["top"][:3])
+        top_company_keys = {
+            company_key(e["employer"]) for e in employers["top"][:3]
+        }
         insights.append(Insight(
             text=(
                 f"{qty(employers['distinct'], 'employer')} are hiring. Top: {top}. "
@@ -103,6 +146,10 @@ def build_insights(analysis: dict) -> list[Insight]:
             ),
             confidence=confidence_for(with_employer),
             evidence_count=with_employer,
+            evidence=_evidence(
+                postings,
+                predicate=lambda p: company_key(p.get("company")) in top_company_keys,
+            ),
         ))
 
     # 4. Pay disclosure
@@ -113,6 +160,11 @@ def build_insights(analysis: dict) -> list[Insight]:
         ),
         confidence=confidence_for(total),
         evidence_count=total,
+        evidence=_evidence(
+            postings,
+            predicate=lambda p: bool(p.get("salary_min") or p.get("salary_max"))
+            and not p.get("salary_is_predicted"),
+        ),
     ))
 
     # 5. Pay level
@@ -125,14 +177,23 @@ def build_insights(analysis: dict) -> list[Insight]:
             ),
             confidence=confidence_for(pay["postings_with_pay"], mixed=pay_is_mixed(pay)),
             evidence_count=pay["postings_with_pay"],
+            evidence=_evidence(
+                postings,
+                predicate=lambda p: bool(p.get("salary_min") or p.get("salary_max"))
+                and not p.get("salary_is_predicted"),
+            ),
         ))
 
     # 6. Skills (each counted once per posting)
     for s in skills[:MAX_INSIGHT_SKILLS]:
         insights.append(Insight(
-            text=f"{s['skill']} is requested in {s['count']} of {total} postings ({pct(s['share'])}).",
-            confidence=confidence_for(s["count"]),
+            text=(
+                f"{s['skill']} is requested in {s['count']} of {total} postings "
+                f"({pct(s['share'])}). {SKILL_TRUNCATION_WARNING}"
+            ),
+            confidence="Low",
             evidence_count=s["count"],
+            evidence=_evidence(postings, ids=set(s.get("example_ids", []))),
         ))
     return insights
 
@@ -198,7 +259,7 @@ def build_recommendations(analysis: dict, job_title: str, title_reason: str) -> 
 
 # ---------- Hiring outlook (simple, explainable rules) ----------
 def compute_outlook(analysis: dict) -> HiringOutlook:
-    """One label from three demand signals. We cannot count candidates, so this is an estimate."""
+    """Classify demand from Adzuna's primary-title count, freshness and employer spread."""
     total = analysis["postings_analysed"]
     search = analysis.get("search", {})
     if search.get("fetch_failed") or total == 0:
@@ -214,48 +275,68 @@ def compute_outlook(analysis: dict) -> HiringOutlook:
 
     fresh = analysis["demand"]["recency"]["share_last_14_days"]
     distinct = analysis["demand"]["employers"]["distinct"]
+    counts = analysis.get("market_counts_by_title", {})
+    titles = (search.get("final_plan") or {}).get("title_variants") or [""]
+    primary_title = titles[0]
+    market_size = max(0, int(counts.get(primary_title, 0) or 0))
 
-    score = 0
-    score += 2 if total >= BIG_VOLUME else 1 if total >= MEDIUM_VOLUME else 0
-    score += 1 if fresh is not None and fresh >= FRESH_SHARE else 0
-    score += 1 if distinct >= MANY_EMPLOYERS else 0
-
-    if score >= 3:
+    high_demand = (
+        market_size >= 200
+        and fresh is not None
+        and fresh >= FRESH_SHARE
+        and distinct >= 20
+    )
+    moderate_demand = (
+        market_size >= BIG_VOLUME
+        or (market_size >= 25 and fresh is not None and fresh >= 0.5)
+        or (distinct >= MANY_EMPLOYERS and market_size >= MEDIUM_VOLUME)
+    )
+    if high_demand:
         label, verdict = "Hard to fill", "demand is high"
-    elif score == 2:
-        label, verdict = "Competitive", "demand is solid"
+    elif moderate_demand:
+        label, verdict = "Competitive", "demand is meaningful but below the hard-to-fill threshold"
     else:
         label, verdict = "Favourable", "demand is modest"
 
-    parts = [qty(total, "relevant posting")]
+    parts = [
+        f"Adzuna reports {qty(market_size, 'posting')} for the primary title",
+        f"{qty(total, 'relevant posting')} analysed",
+    ]
     if fresh is not None:
         parts.append(f"{pct(fresh)} posted in the last 14 days")
     parts.append(f"{qty(distinct, 'employer')} hiring")
-    return HiringOutlook(label=label, reason=f"{', '.join(parts)}; {verdict}.")
+    threshold = (
+        "Hard-to-fill requires at least 200 primary-title listings, "
+        "60% posted in the last 14 days, and 20 distinct employers."
+    )
+    return HiringOutlook(label=label, reason=f"{', '.join(parts)}; {verdict}. {threshold}")
 
 
 # ---------- Data warning ----------
 def build_warning(analysis: dict) -> str | None:
-    """A visible warning when the brief rests on thin or widened data."""
+    """Visible caveats for thin evidence and the truncated descriptions used for skills."""
     total = analysis["postings_analysed"]
     search = analysis.get("search", {})
     retries = search.get("retries_used", 0)
+    warning = ""
     if search.get("fetch_failed"):
-        return "The job search failed on every call, so this brief has no market data."
-    if total == 0:
-        return f"No relevant postings were found after {qty(retries, 'broadening retry', 'broadening retries')}, so this brief has no market data."
-    if total < MIN_POSTINGS:
-        return (
+        warning = "The job search failed on every call, so this brief has no market data."
+    elif total == 0:
+        warning = f"No relevant postings were found after {qty(retries, 'broadening retry', 'broadening retries')}, so this brief has no market data."
+    elif total < MIN_POSTINGS:
+        warning = (
             f"Only {qty(total, 'relevant posting')} found after "
             f"{qty(retries, 'broadening retry', 'broadening retries')} (we wanted at least {MIN_POSTINGS}). "
             "Treat every finding as directional."
         )
-    if retries:
-        return (
+    elif retries:
+        warning = (
             f"The search was broadened {qty(retries, 'time')} (wider dates, looser titles or a wider "
             "location) to find enough postings, so results may cover more than the original request."
         )
-    return None
+    if warning:
+        return f"{warning} {SKILL_TRUNCATION_WARNING}"
+    return SKILL_TRUNCATION_WARNING
 
 
 # ---------- Summary: template, facts for the LLM, and a check of the LLM's text ----------
@@ -320,52 +401,73 @@ def check_summary(summary: str, facts: str) -> str | None:
 
 # ---------- Markdown ----------
 def _cell(text: str) -> str:
-    return str(text).replace("|", "/").replace("\n", " ")
+    safe = escape(str(text), quote=False).replace("\\", "\\\\")
+    for character in "`*_[]()!":
+        safe = safe.replace(character, f"\\{character}")
+    return safe.replace("|", "/").replace("\n", " ")
+
+
+def _evidence_markdown(insight: Insight) -> str:
+    links = []
+    for item in insight.evidence:
+        title = _cell(item.title or item.id)
+        url = item.url or ""
+        if urlsplit(url).scheme in {"http", "https"} and urlsplit(url).netloc:
+            links.append(f"[{title}]({quote(url, safe=':/?&=#%')})")
+        else:
+            links.append(f"{title} (`{_cell(item.id)}`)")
+    return ", ".join(links)
 
 
 def render_markdown(brief: MarketBrief) -> str:
     rec, out, notes = brief.recommendations, brief.hiring_outlook, brief.run_notes
     band = rec.salary_band
-    lines = [f"# Talent Market Brief: {brief.role}, {brief.location}", ""]
+    lines = [f"# Talent Market Brief: {_cell(brief.role)}, {_cell(brief.location)}", ""]
     if brief.data_warning:
         lines += [f"> **Warning:** {brief.data_warning}", ""]
 
-    lines += ["## Summary", "", brief.summary, ""]
+    lines += ["## Summary", "", _cell(brief.summary), ""]
+    if brief.model_warning:
+        lines += [f"> **Model note:** {_cell(brief.model_warning)}", ""]
     lines += [f"## Hiring outlook: {out.label}", "", out.reason, ""]
 
-    lines += ["## Insights", "", "| Insight | Confidence | Postings behind it |", "|---|---|---|"]
-    lines += [f"| {_cell(i.text)} | {i.confidence} | {i.evidence_count} |" for i in brief.insights]
+    lines += ["## Insights", "", "| Insight | Confidence | Postings behind it | Evidence |", "|---|---|---|---|"]
+    lines += [
+        f"| {_cell(i.text)} | {i.confidence} | {i.evidence_count} | {_evidence_markdown(i)} |"
+        for i in brief.insights
+    ]
     lines.append("")
 
     lines += ["## Recommendations", ""]
-    title_line = f"- **Suggested job title:** {rec.job_title}"
-    lines.append(f"{title_line} ({rec.title_reason})" if rec.title_reason else title_line)
+    title_line = f"- **Suggested job title:** {_cell(rec.job_title)}"
+    lines.append(f"{title_line} ({_cell(rec.title_reason)})" if rec.title_reason else title_line)
     if band.median is not None:
         lines.append(
             f"- **Salary band:** {money(band.low, band.currency)} to {money(band.high, band.currency)} per year "
             f"(median {money(band.median, band.currency)}; based on {qty(band.based_on_postings, 'posting')}). {band.note}"
         )
     else:
-        lines.append(f"- **Salary band:** not available. {band.note}")
+        lines.append(f"- **Salary band:** not available. {_cell(band.note)}")
     if rec.top_skills:
         skills = "; ".join(f"{s.skill} ({qty(s.postings, 'posting')}, {pct(s.share)})" for s in rec.top_skills)
-        lines.append(f"- **Lead the job description with:** {skills}")
+        lines.append(f"- **Lead the job description with:** {_cell(skills)}")
     else:
         lines.append("- **Lead the job description with:** no skills could be found in the postings.")
     lines.append("")
 
     lines += ["## Run notes", "", "**Questions asked and answers given**", ""]
-    lines += [f"- {qa}" for qa in notes.questions_and_answers] or ["- None. The request was clear."]
+    lines += [f"- {_cell(qa)}" for qa in notes.questions_and_answers] or ["- None. The request was clear."]
     lines += ["", f"**Postings analysed:** {notes.postings_analysed}", "", "**Assumptions**", ""]
-    lines += [f"- {a}" for a in notes.assumptions] or ["- None."]
+    lines += [f"- {_cell(a)}" for a in notes.assumptions] or ["- None."]
     lines += ["", "**Other notes**", ""]
-    lines += [f"- {n}" for n in notes.notes] or ["- None."]
+    lines += [f"- {_cell(n)}" for n in notes.notes] or ["- None."]
     lines += [
         "",
         "---",
         f"*Confidence tags: High = {HIGH_MIN}+ postings behind the finding; "
         f"Medium = {MEDIUM_MIN} to {HIGH_MIN - 1}; Low = fewer than {MEDIUM_MIN}. "
         "Pay findings drop one level when pay is spread widely. "
+        "Skill findings are Low confidence because descriptions may be truncated. "
         "The hiring outlook is a demand-side estimate; Adzuna cannot tell us how many candidates exist.*",
         "",
     ]

@@ -21,8 +21,12 @@ export default function RequestForm({ onSubmit, busy }) {
 
   function submit(e) {
     e.preventDefault();
-    const body = { ...form, role: form.role.trim(), location: form.location.trim() };
-    // Send null for empty optional fields.
+    const body = {
+      ...form,
+      role: form.role.trim(),
+      location: form.location.trim(),
+    };
+    // Keep empty optional fields explicit for the API schema.
     ["seniority", "work_mode", "currency"].forEach((k) => {
       body[k] = body[k].trim() || null;
     });
@@ -51,15 +55,31 @@ export default function RequestForm({ onSubmit, busy }) {
       <div className="grid2">
         <label>
           Role <span className="req">*</span>
-          <input value={form.role} onChange={set("role")} placeholder="e.g. Data Analyst" maxLength={120} required />
+          <input
+            value={form.role}
+            onChange={set("role")}
+            placeholder="e.g. Data Analyst"
+            maxLength={120}
+            required
+          />
         </label>
         <label>
           Location
-          <input value={form.location} onChange={set("location")} placeholder="e.g. Bangalore" maxLength={120} />
+          <input
+            value={form.location}
+            onChange={set("location")}
+            placeholder="e.g. Bangalore"
+            maxLength={120}
+          />
         </label>
       </div>
 
-      <button type="button" className="link" onClick={() => setShowMore((s) => !s)} aria-expanded={showMore}>
+      <button
+        type="button"
+        className="link"
+        onClick={() => setShowMore((s) => !s)}
+        aria-expanded={showMore}
+      >
         {showMore ? "Hide optional details" : "Add optional details"}
       </button>
 
@@ -67,10 +87,15 @@ export default function RequestForm({ onSubmit, busy }) {
         <div className="grid3">
           <label>
             Seniority
-            <input value={form.seniority} onChange={set("seniority")} placeholder="e.g. Senior" maxLength={40} />
+            <input
+              value={form.seniority}
+              onChange={set("seniority")}
+              placeholder="e.g. Senior"
+              maxLength={40}
+            />
           </label>
           <label>
-            Work mode
+            Work mode (not applied)
             <select value={form.work_mode} onChange={set("work_mode")}>
               <option value="">Any</option>
               <option value="remote">Remote</option>
@@ -79,14 +104,24 @@ export default function RequestForm({ onSubmit, busy }) {
             </select>
           </label>
           <label>
-            Currency
+            Currency preference (no conversion)
             <input value={form.currency} onChange={set("currency")} placeholder="e.g. INR" maxLength={40} />
           </label>
         </div>
       )}
+      {showMore && (
+        <p className="hint">
+          Adzuna does not provide a reliable work-mode filter. Salary is shown in the market currency;
+          currency conversion is not performed.
+        </p>
+      )}
 
       <label className="check">
-        <input type="checkbox" checked={form.require_plan_approval} onChange={set("require_plan_approval")} />
+        <input
+          type="checkbox"
+          checked={form.require_plan_approval}
+          onChange={set("require_plan_approval")}
+        />
         Let me review the search plan before the agent fetches jobs
       </label>
 

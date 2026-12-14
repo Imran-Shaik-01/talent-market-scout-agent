@@ -1,6 +1,7 @@
 """One place to create the LLM (Gemini), plus safe retry and a fallback model."""
 import os
 import time
+from contextvars import ContextVar
 
 from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
@@ -9,10 +10,11 @@ load_dotenv()
 
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_FALLBACK_MODEL = "gemini-3.7-flash"  # separate quota from the main model
-RATE_LIMIT_WAITS = (10, 20, 40)  # seconds to wait before each retry
-PAUSE_SECONDS = 300  # skip the LLM after rate limiting for the rest of the run
+RATE_LIMIT_WAITS = (2, 4, 8)  # bounded waits; the fallback model is tried first
+PAUSE_SECONDS = 45
 
 _paused_until = 0.0  # time.monotonic() value; the LLM is skipped until then
+_fallback_events: ContextVar[list[str] | None] = ContextVar("llm_fallback_events", default=None)
 
 
 class LLMUnavailable(Exception):
@@ -27,9 +29,20 @@ def get_llm(model: str | None = None) -> ChatGoogleGenerativeAI:
     """
     return ChatGoogleGenerativeAI(
         model=model or os.getenv("GEMINI_MODEL", DEFAULT_MODEL),
+        temperature=0,
         max_retries=0,
         timeout=30,
     )
+
+
+def take_fallback_events() -> list[str]:
+    """Return and clear fallback-model notices for the current graph execution context."""
+    events = _fallback_events.get()
+    if not events:
+        return []
+    result = list(events)
+    events.clear()
+    return result
 
 
 def model_names() -> list[str]:
@@ -119,10 +132,21 @@ def invoke_llm(prompt: str, schema=None, tools=None):
         return model.invoke(prompt)
 
     names = model_names()
+    primary_error = None
     for name in names[:-1]:
         try:
             return call(name)
         except Exception as e:
-            if not should_switch_model(e):
+            if not should_switch_model(e) and schema is None:
                 raise
-    return call_with_retry(lambda: call(names[-1]))
+            primary_error = e
+    result = call_with_retry(lambda: call(names[-1]))
+    if primary_error is not None:
+        events = _fallback_events.get()
+        if events is None:
+            events = []
+            _fallback_events.set(events)
+        events.append(
+            f"Primary model failed ({type(primary_error).__name__}); fallback model '{names[-1]}' was used."
+        )
+    return result

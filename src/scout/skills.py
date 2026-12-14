@@ -28,6 +28,7 @@ SKILL_ALIASES: dict[str, list[str]] = {
     "Power BI": ["power bi", "powerbi", "microsoft power bi", "ms power bi"],
     "Tableau": ["tableau", "tableau desktop"],
     "Looker": ["looker", "looker studio", "google data studio"],
+    "Data Analytics": ["analytics", "data analytics"],
     "Data Visualization": ["data visualization", "data visualisation", "data viz"],
     "ETL": ["etl", "elt", "etl/elt", "extract transform load"],
     "Machine Learning": ["machine learning", "ml"],
@@ -71,6 +72,14 @@ SKILL_ALIASES: dict[str, list[str]] = {
 
 # Words that add nothing at the end of a skill ("SQL skills" -> "SQL").
 SUFFIX_WORDS = {"skills", "skill", "knowledge", "experience", "proficiency", "expertise"}
+GENERIC_SKILLS = {
+    "ai",
+    "artificial intelligence",
+    "business intelligence",
+    "data analytics",
+    "search",
+    "ibm technology",
+}
 
 # Too ambiguous to find in plain text (only matters for the keyword fallback).
 AMBIGUOUS_ALIASES = {
@@ -105,7 +114,11 @@ def clean_skill(raw) -> tuple[str, str] | None:
         return None
     canon = _ALIAS_TO_CANON.get(key)
     if canon:
+        if canon.lower() in GENERIC_SKILLS:
+            return None
         return canon.lower(), canon
+    if key in GENERIC_SKILLS:
+        return None
     return key, text
 
 

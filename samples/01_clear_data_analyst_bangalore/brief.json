@@ -2,7 +2,8 @@
   "role": "Data Analyst",
   "location": "Bangalore, India",
   "summary": "The hiring outlook for this role is hard to fill with 106 relevant postings and 72% posted in the last 14 days. Median pay is INR 1,450,000 per year, though only 5 of 106 postings disclose pay. The evidence is thin.",
-  "data_warning": null,
+  "data_warning": "Historical snapshot generated before source evidence and the revised outlook and skill rules; regenerate before submission. Skill findings are directional because Adzuna descriptions may be truncated.",
+  "model_warning": null,
   "insights": [
     {
       "text": "106 relevant postings analysed (posted in the last 30 days).",
@@ -107,11 +108,7 @@
   "run_notes": {
     "questions_and_answers": [],
     "postings_analysed": 106,
-    "assumptions": [
-      "Assuming mid-level seniority",
-      "Assuming hybrid work mode",
-      "Assuming INR currency"
-    ],
+    "assumptions": [],
     "notes": [
       "Request received: role='Data Analyst', location='Bangalore'.",
       "Location refined: 'Bangalore' -> 'Bangalore, India'.",
@@ -122,7 +119,8 @@
       "106 relevant postings ready for analysis.",
       "Large set: splitting 106 postings into 2 batches of up to 100 for parallel analysis.",
       "Analysed 106 postings in 2 batches; 5 disclose pay (5%); top skill: Analytics.",
-      "The hiring outlook is a demand-side estimate (listings, freshness, number of employers); Adzuna gives no data on how many candidates exist."
+      "The hiring outlook is a demand-side estimate (listings, freshness, number of employers); Adzuna gives no data on how many candidates exist.",
+      "Historical snapshot: refresh with the current evidence and outlook rules before submission."
     ]
   }
 }

@@ -2,10 +2,14 @@
 export default function Timeline({ events, status }) {
   const steps = events.filter((e) => e.type !== "info");
   if (!steps.length) {
-    return <p className="muted">Starting…</p>;
+    return (
+      <p className="muted" aria-live="polite">
+        Starting…
+      </p>
+    );
   }
   return (
-    <ol className="timeline">
+    <ol className="timeline" aria-live="polite" aria-relevant="additions text">
       {steps.map((e) => (
         <li key={e.id} className={e.type}>
           <span className="dot" aria-hidden="true" />
@@ -13,8 +17,8 @@ export default function Timeline({ events, status }) {
             <strong>{e.title}</strong>
             {e.notes?.length > 0 && (
               <ul className="notes">
-                {e.notes.map((n, i) => (
-                  <li key={i}>{n}</li>
+                {e.notes.map((note, index) => (
+                  <li key={`${e.id}-${index}`}>{note}</li>
                 ))}
               </ul>
             )}

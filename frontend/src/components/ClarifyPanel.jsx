@@ -1,7 +1,6 @@
 import { useState } from "react";
 
-// Pause 1: the agent asks 1-3 questions. The answers resume the graph.
-// Blank answers are allowed: the agent picks a default and lists it in the brief's assumptions.
+// Pause 1: the agent asks 1-3 questions, then resumes the graph with the answers.
 export default function ClarifyPanel({ questions, onSubmit, busy }) {
   const [answers, setAnswers] = useState(() => questions.map(() => ""));
 
@@ -37,8 +36,8 @@ export default function ClarifyPanel({ questions, onSubmit, busy }) {
       ))}
       {blanks > 0 && (
         <p className="hint" role="status">
-          {blanks === 1 ? "1 question is" : `${blanks} questions are`} unanswered. The agent will
-          pick a sensible default and list it under "Assumptions" in the brief.
+          {blanks === 1 ? "1 question is" : `${blanks} questions are`} unanswered. The original
+          request will be kept for any unanswered detail.
         </p>
       )}
       <button className="btn primary" type="submit" disabled={busy}>

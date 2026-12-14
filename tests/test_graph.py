@@ -90,7 +90,7 @@ def test_normalise_answers():
     assert nodes._normalise_answers(None, 2) == ["(no answer)", "(no answer)"]
     assert nodes._normalise_answers(["", "b"], 2) == ["(no answer)", "b"]
 
-def test_blank_answer_is_recorded_as_assumption(monkeypatch):
+def test_blank_answer_retains_original_request(monkeypatch):
     import src.scout.nodes as nodes_module
 
     # Replace interrupt() so the node runs without a paused graph (undone after the test).
@@ -99,5 +99,5 @@ def test_blank_answer_is_recorded_as_assumption(monkeypatch):
     update = nodes_module.ask_user(state)
     assert update["clarifying_answers"] == ["Software", "(no answer)"]
     notes = update["run_notes"]
-    assert any(n.startswith("Assumption:") and "Which city?" in n for n in notes)
+    assert any("original request was retained" in n and "Which city?" in n for n in notes)
     assert not any(n.startswith("Assumption:") and "Which engineer?" in n for n in notes)

@@ -52,8 +52,42 @@ def start(client, **body):
 def test_health(monkeypatch):
     data = make_client(monkeypatch).get("/api/health").json()
     assert data["status"] == "ok"
-    assert data["llm_paused"] is False
+    assert "llm_paused" not in data
     assert {"llm_configured", "jobs_api_configured"} <= set(data)
+
+
+def test_api_token_protects_run_routes(monkeypatch):
+    monkeypatch.setenv("API_ACCESS_TOKEN", "test-token")
+    client = make_client(monkeypatch)
+    body = {"role": "Data Analyst", "location": "Bangalore"}
+    assert client.post("/api/runs", json=body).status_code == 401
+    response = client.post(
+        "/api/runs",
+        json=body,
+        headers={"X-API-Token": "test-token"},
+    )
+    assert response.status_code == 201
+
+
+def test_production_hides_api_docs(monkeypatch):
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("API_ACCESS_TOKEN", "a" * 32)
+    client = TestClient(create_app())
+    assert client.get("/docs").status_code == 404
+    assert client.get("/openapi.json").status_code == 404
+    assert client.get("/").json()["docs"] is None
+
+
+def test_plan_edits_are_bounded_by_schema(monkeypatch):
+    client = make_client(monkeypatch)
+    assert client.post(
+        "/api/runs/not-a-run/resume",
+        json={"plan_edits": {"target_postings": 501}},
+    ).status_code == 422
+    assert client.post(
+        "/api/runs/not-a-run/resume",
+        json={"plan_edits": {"title_variants": ["x"] * 6}},
+    ).status_code == 422
 
 
 def test_cors_allows_the_local_frontend(monkeypatch):
@@ -131,6 +165,17 @@ def test_downloads(monkeypatch):
     markdown_response = client.get(f"/api/runs/{run_id}/brief.md")
     assert markdown_response.status_code == 200
     assert markdown_response.text.startswith("# Talent Market Brief")
+    csv_response = client.get(f"/api/runs/{run_id}/postings.csv")
+    assert csv_response.status_code == 200
+    assert csv_response.headers["content-type"].startswith("text/csv")
+    assert "salary_is_predicted" in csv_response.text
+
+
+def test_csv_formula_cells_are_neutralized():
+    from src.api.main import _csv_value
+
+    assert _csv_value("=HYPERLINK(1)") == "'=HYPERLINK(1)"
+    assert _csv_value("Data Analyst") == "Data Analyst"
 
 
 def test_ambiguous_request_pauses_then_resumes(monkeypatch):

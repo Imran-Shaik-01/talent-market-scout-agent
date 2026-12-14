@@ -102,5 +102,11 @@ def search_jobs(
             last_error = "Request timed out"
             time.sleep(2 ** attempt)
         except requests.RequestException as e:
-            return {"postings": [], "total_count": 0, "error": f"API error: {e}"}
+            status = getattr(getattr(e, "response", None), "status_code", None)
+            status_note = f" (HTTP {status})" if status else ""
+            return {
+                "postings": [],
+                "total_count": 0,
+                "error": f"API error: {type(e).__name__}{status_note}",
+            }
     return {"postings": [], "total_count": 0, "error": f"Failed after retries: {last_error}"}

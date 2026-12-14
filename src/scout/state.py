@@ -40,10 +40,6 @@ class ClarityCheck(BaseModel):
         default_factory=list,
         description="1 to 3 short questions. Empty if the request is clear.",
     )
-    assumptions: list[str] = Field(
-        default_factory=list,
-        description="Defaults you chose when an answer was vague.",
-    )
     role: Optional[str] = Field(
         default=None,
         description="Role rewritten using the user's answers, e.g. 'Software Engineer'.",
@@ -80,11 +76,20 @@ Confidence = Literal["High", "Medium", "Low"]
 OutlookLabel = Literal["Favourable", "Competitive", "Hard to fill"]
 
 
+class PostingEvidence(BaseModel):
+    """A small, directly inspectable sample of the postings behind an insight."""
+    id: str
+    title: str
+    company: Optional[str] = None
+    url: Optional[str] = None
+
+
 class Insight(BaseModel):
     """One finding, with how sure we are and how many postings are behind it."""
     text: str
     confidence: Confidence
     evidence_count: int = Field(ge=0, description="Number of postings behind this finding.")
+    evidence: list[PostingEvidence] = Field(default_factory=list)
 
 
 class SalaryBand(BaseModel):
@@ -129,6 +134,7 @@ class MarketBrief(BaseModel):
     location: str
     summary: str
     data_warning: Optional[str] = None
+    model_warning: Optional[str] = None
     insights: list[Insight] = Field(default_factory=list)
     recommendations: Recommendations
     hiring_outlook: HiringOutlook

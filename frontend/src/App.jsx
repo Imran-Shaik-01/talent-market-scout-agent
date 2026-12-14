@@ -14,7 +14,9 @@ export default function App() {
     <div className="page">
       <header className="top">
         <div className="brand">
-          <span className="logo" aria-hidden="true">◎</span>
+          <span className="logo" aria-hidden="true">
+            ◎
+          </span>
           <div>
             <h1>Talent Market Scout</h1>
             <p>Turn a hiring request into an evidence-backed market brief.</p>
@@ -65,7 +67,9 @@ export default function App() {
               {status === "running" && (
                 <div className="card working" aria-live="polite">
                   <div className="spinner" aria-hidden="true" />
-                  <p>The agent is working. This usually takes under a minute.</p>
+                  <p>
+                    The agent is working. A large search or rate limit may take a few minutes.
+                  </p>
                 </div>
               )}
               {status === "error" && (

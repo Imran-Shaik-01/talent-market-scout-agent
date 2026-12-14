@@ -1,5 +1,7 @@
 # Talent Market Brief: Data Analyst, Bangalore, India
 
+> **Historical snapshot:** Regenerate this sample before submission. It predates source-linked evidence, revised outlook thresholds, and skill filtering.
+
 ## Summary
 
 The hiring outlook for this role is hard to fill with 106 relevant postings and 72% posted in the last 14 days. Median pay is INR 1,450,000 per year, though only 5 of 106 postings disclose pay. The evidence is thin.
@@ -37,9 +39,7 @@ The hiring outlook for this role is hard to fill with 106 relevant postings and 
 
 **Assumptions**
 
-- Assuming mid-level seniority
-- Assuming hybrid work mode
-- Assuming INR currency
+- None. The saved assumptions from this historical run were not applied to its search.
 
 **Other notes**
 
@@ -53,7 +53,8 @@ The hiring outlook for this role is hard to fill with 106 relevant postings and 
 - Large set: splitting 106 postings into 2 batches of up to 100 for parallel analysis.
 - Analysed 106 postings in 2 batches; 5 disclose pay (5%); top skill: Analytics.
 - The hiring outlook is a demand-side estimate (listings, freshness, number of employers); Adzuna gives no data on how many candidates exist.
+- Historical snapshot: refresh with the current evidence and outlook rules before submission.
 
 ---
-*Confidence tags: High = 30+ postings behind the finding; Medium = 10 to 29; Low = fewer than 10. Pay findings drop one level when pay is spread widely. The hiring outlook is a demand-side estimate; Adzuna cannot tell us how many candidates exist.*
+*Confidence tags: High = 30+ postings behind the finding; Medium = 10 to 29; Low = fewer than 10. Skill findings are Low confidence because descriptions may be truncated. Pay findings drop one level when pay is spread widely. The hiring outlook is a demand-side estimate; Adzuna cannot tell us how many candidates exist.*
 

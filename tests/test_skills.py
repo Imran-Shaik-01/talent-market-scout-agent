@@ -22,6 +22,14 @@ def test_junk_is_rejected():
     assert clean_skill("2024") is None
 
 
+def test_generic_category_terms_do_not_count_as_skills():
+    assert clean_skill("AI") is None
+    assert clean_skill("Artificial Intelligence") is None
+    assert clean_skill("Business Intelligence") is None
+    assert clean_skill("Analytics") is None
+    assert clean_skill("Data Analytics") is None
+
+
 def test_count_once_per_posting_and_merge_variants():
     per_posting = [
         ("1", ["SQL", "sql", "SQL skills"]),  # SQL three times in one posting counts once

@@ -122,6 +122,31 @@ def test_invoke_llm_uses_fallback_on_timeout(monkeypatch):
     assert used == ["main-model", "backup-model"]
 
 
+def test_structured_output_failure_tries_fallback_model(monkeypatch):
+    monkeypatch.setenv("GEMINI_MODEL", "main-model")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "backup-model")
+    llm.take_fallback_events()
+    used = []
+
+    class FakeModel:
+        def __init__(self, name):
+            self.name = name
+
+        def with_structured_output(self, schema):
+            return self
+
+        def invoke(self, prompt):
+            used.append(self.name)
+            if self.name == "main-model":
+                raise ValueError("invalid structured output")
+            return {"ok": True}
+
+    monkeypatch.setattr(llm, "get_llm", lambda name=None: FakeModel(name))
+    assert llm.invoke_llm("hi", schema=object) == {"ok": True}
+    assert used == ["main-model", "backup-model"]
+    assert "fallback model 'backup-model'" in " ".join(llm.take_fallback_events())
+
+
 def test_invoke_llm_does_not_switch_on_other_errors(monkeypatch):
     monkeypatch.setenv("GEMINI_MODEL", "main-model")
     monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "backup-model")

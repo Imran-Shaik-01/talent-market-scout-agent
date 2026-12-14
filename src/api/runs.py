@@ -192,6 +192,7 @@ class RunManager:
                     "brief": values["brief"],
                     "brief_markdown": values.get("brief_markdown", ""),
                     "analysis": values.get("analysis"),
+                    "postings": values.get("postings", []),
                     "run_notes": values.get("run_notes", []),
                 }
                 run.status = "done"
