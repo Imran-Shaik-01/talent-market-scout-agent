@@ -42,6 +42,11 @@ def pause_llm() -> None:
     _paused_until = time.monotonic() + PAUSE_SECONDS
 
 
+def is_paused() -> bool:
+    """True while the LLM is skipped after a rate-limit failure."""
+    return time.monotonic() < _paused_until
+
+
 def reset_pause() -> None:
     global _paused_until
     _paused_until = 0.0
@@ -49,7 +54,7 @@ def reset_pause() -> None:
 
 def call_with_retry(fn):
     """Retry rate limits, then pause further calls so the run can use fallbacks."""
-    if time.monotonic() < _paused_until:
+    if is_paused():
         raise LLMUnavailable("LLM paused after a rate-limit error")
     for wait in RATE_LIMIT_WAITS:
         try:
