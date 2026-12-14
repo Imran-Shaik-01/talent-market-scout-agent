@@ -97,6 +97,31 @@ python -m scripts.make_samples
 Each folder has `brief.json`, `brief.md` and `questions.md`.
 The checked-in briefs are historical snapshots and are explicitly marked as such; regenerate them with the current code and working API keys before submission so they include posting evidence and revised outlook results.
 
+## Frontend UI
+
+The React/Vite interface supports light, dark and system themes, both human-review pauses, responsive progress and report views, and five offline demo scenarios. Start it with the web-app steps above, then open one of these URLs:
+
+- `http://localhost:5173/?demo=1&scenario=clear`
+- `http://localhost:5173/?demo=1&scenario=ambiguous`
+- `http://localhost:5173/?demo=1&scenario=plan`
+- `http://localhost:5173/?demo=1&scenario=empty`
+- `http://localhost:5173/?demo=1&scenario=error`
+
+Demo fixtures are historical and illustrative; they make no API requests.
+
+- [Landing](docs/screenshots/landing.png)
+- [Clarification pause](docs/screenshots/clarify-pause.png)
+- [Plan approval](docs/screenshots/plan-pause.png)
+- [Mobile report](docs/screenshots/mobile-report.png)
+
+Run the frontend checks from `frontend/`:
+
+```bash
+npm test
+npm run build
+npm run e2e
+```
+
 ## Tests
 
 ```bash

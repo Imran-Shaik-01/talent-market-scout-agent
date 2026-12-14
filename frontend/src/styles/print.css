@@ -1,0 +1,88 @@
+@media print {
+  :root,
+  :root[data-theme="dark"] {
+    color-scheme: light;
+    --bg: #fff;
+    --surface: #fff;
+    --surface-2: #fff;
+    --ink: #111;
+    --muted: #444;
+    --line: #bbb;
+    --accent: #111;
+    --signal: #333;
+  }
+
+  body {
+    background: #fff;
+    color: #111;
+    font-size: 11pt;
+  }
+
+  .site-header,
+  .site-footer,
+  .report-rail,
+  .report-actions,
+  .demo-ribbon,
+  .toast,
+  .skip-link {
+    display: none !important;
+  }
+
+  .report-layout {
+    width: 100%;
+    display: block;
+    padding: 0;
+  }
+
+  .report {
+    width: 100%;
+  }
+
+  .report-header {
+    padding: 0 0 16px;
+    border: 0;
+    border-bottom: 2px solid #111;
+    box-shadow: none;
+  }
+
+  .report-header::after {
+    display: none;
+  }
+
+  .report-section,
+  .report-header {
+    break-inside: avoid;
+  }
+
+  .card,
+  .insight-card,
+  .recommendation-card,
+  .chart-card {
+    break-inside: avoid;
+    border-color: #bbb;
+    background: #fff;
+    box-shadow: none;
+  }
+
+  details > summary {
+    display: none !important;
+  }
+
+  details:not([open]) > :not(summary) {
+    display: block !important;
+  }
+
+  .evidence-drawer__list {
+    display: grid !important;
+  }
+
+  a {
+    color: #111;
+  }
+
+  a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 8pt;
+    overflow-wrap: anywhere;
+  }
+}

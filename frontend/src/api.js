@@ -4,20 +4,43 @@ export const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:8000")
   "",
 );
 
+let requestTokenHandler = null;
+
+export function setRequestTokenHandler(handler) {
+  requestTokenHandler = handler;
+}
+
 async function authenticatedFetch(url, options = {}) {
   const headers = { ...options.headers };
-  let token = sessionStorage.getItem("api_access_token") || "";
+  let token = "";
+  try {
+    token = sessionStorage.getItem("api_access_token") || "";
+  } catch {
+    // The request can still proceed without a previously saved token.
+  }
   if (token) headers["X-API-Token"] = token;
   let response = await fetch(url, { ...options, headers });
-  if (response.status === 401 && !token) {
-    token = window.prompt("Enter the API access token:");
-    if (token) {
-      sessionStorage.setItem("api_access_token", token);
-      response = await fetch(url, {
-        ...options,
-        headers: { ...headers, "X-API-Token": token },
-      });
+  if (response.status === 401) {
+    try {
+      sessionStorage.removeItem("api_access_token");
+    } catch {
+      // The token requester will still get a chance to provide a replacement.
     }
+    token = requestTokenHandler ? await requestTokenHandler() : "";
+    if (!token) {
+      const error = new Error("An API access token is required to continue.");
+      error.name = "AuthCancelledError";
+      throw error;
+    }
+    try {
+      sessionStorage.setItem("api_access_token", token);
+    } catch {
+      // Send this request with the token even when session storage is unavailable.
+    }
+    response = await fetch(url, {
+      ...options,
+      headers: { ...headers, "X-API-Token": token },
+    });
   }
   return response;
 }
@@ -32,7 +55,8 @@ async function request(path, options = {}) {
       },
       ...options,
     });
-  } catch {
+  } catch (error) {
+    if (error?.name === "AuthCancelledError") throw error;
     throw new Error("Cannot reach the server. Check that the backend is running.");
   }
   let data = null;

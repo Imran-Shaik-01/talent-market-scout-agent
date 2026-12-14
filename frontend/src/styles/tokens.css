@@ -1,0 +1,143 @@
+@font-face {
+  font-family: Fraunces;
+  src: url("@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2")
+    format("woff2-variations");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: Manrope;
+  src: url("@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2")
+    format("woff2-variations");
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2")
+    format("woff2-variations");
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+
+:root {
+  color-scheme: light;
+  --bg: #f4f1ea;
+  --surface: #fbfaf6;
+  --surface-2: #fff;
+  --ink: #14171f;
+  --muted: #5e6472;
+  --line: #e3ded2;
+  --accent: #2f3cff;
+  --accent-strong: #1d2bdf;
+  --signal: #e8552f;
+  --signal-ink: #b83b20;
+  --on-signal: #14171f;
+  --on-accent: #fff;
+  --good: #0f7b55;
+  --good-bg: #e5f4ed;
+  --mid: #8a5a10;
+  --mid-bg: #f8efd9;
+  --bad: #b62d25;
+  --bad-bg: #f9e8e4;
+
+  --font-display: "Fraunces", Georgia, serif;
+  --font-body: "Manrope", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  --shadow-sm: 0 1px 2px rgb(20 23 31 / 5%);
+  --shadow-md: 0 8px 24px rgb(20 23 31 / 7%), 0 2px 6px rgb(20 23 31 / 4%);
+  --shadow-lg: 0 24px 64px rgb(20 23 31 / 12%), 0 8px 20px rgb(20 23 31 / 5%);
+
+  --z-header: 20;
+  --z-dialog: 50;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --t-fast: 120ms;
+  --t-base: 220ms;
+  --t-slow: 420ms;
+  --t-hero: 700ms;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0c0e14;
+  --surface: #141824;
+  --surface-2: #1a2030;
+  --ink: #eceef5;
+  --muted: #9aa3b8;
+  --line: #252b3b;
+  --accent: #8e96ff;
+  --accent-strong: #b0b5ff;
+  --signal: #ff8a63;
+  --signal-ink: #ff8a63;
+  --on-signal: #0c0e14;
+  --on-accent: #0c0e14;
+  --good: #5cc69d;
+  --good-bg: #17362d;
+  --mid: #efc469;
+  --mid-bg: #392f1c;
+  --bad: #ff8c83;
+  --bad-bg: #3b2225;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 20%);
+  --shadow-md: 0 8px 24px rgb(0 0 0 / 22%), 0 2px 6px rgb(0 0 0 / 12%);
+  --shadow-lg: 0 24px 64px rgb(0 0 0 / 32%), 0 8px 20px rgb(0 0 0 / 16%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --bg: #0c0e14;
+    --surface: #141824;
+    --surface-2: #1a2030;
+    --ink: #eceef5;
+    --muted: #9aa3b8;
+    --line: #252b3b;
+    --accent: #8e96ff;
+    --accent-strong: #b0b5ff;
+    --signal: #ff8a63;
+    --signal-ink: #ff8a63;
+    --on-signal: #0c0e14;
+    --on-accent: #0c0e14;
+    --good: #5cc69d;
+    --good-bg: #17362d;
+    --mid: #efc469;
+    --mid-bg: #392f1c;
+    --bad: #ff8c83;
+    --bad-bg: #3b2225;
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 20%);
+    --shadow-md: 0 8px 24px rgb(0 0 0 / 22%), 0 2px 6px rgb(0 0 0 / 12%);
+    --shadow-lg: 0 24px 64px rgb(0 0 0 / 32%), 0 8px 20px rgb(0 0 0 / 16%);
+  }
+}

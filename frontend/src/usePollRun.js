@@ -10,6 +10,7 @@ export function useRun() {
   const [events, setEvents] = useState([]); // all events so far (we only fetch new ones)
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false); // true while a start/resume request is in flight
+  const [reconnecting, setReconnecting] = useState(false);
   const lastEventId = useRef(0);
   const failedPolls = useRef(0);
 
@@ -28,6 +29,7 @@ export function useRun() {
   const start = useCallback(async (body) => {
     setError("");
     setBusy(true);
+    setReconnecting(false);
     setEvents([]);
     lastEventId.current = 0;
     failedPolls.current = 0;
@@ -57,6 +59,7 @@ export function useRun() {
     setRun(null);
     setEvents([]);
     setError("");
+    setReconnecting(false);
     lastEventId.current = 0;
   }, []);
 
@@ -69,9 +72,12 @@ export function useRun() {
       try {
         absorb(await getRun(runId, lastEventId.current));
         failedPolls.current = 0;
+        setReconnecting(false);
       } catch (e) {
         failedPolls.current += 1;
+        setReconnecting(true);
         if (failedPolls.current >= MAX_FAILED_POLLS) {
+          setReconnecting(false);
           setError(e.message);
           setRun((old) => (old ? { ...old, status: "error", error: e.message } : old));
         }
@@ -80,5 +86,5 @@ export function useRun() {
     return () => clearInterval(timer);
   }, [runId, status, absorb]);
 
-  return { run, events, error, busy, start, resume, reset };
+  return { run, events, error, busy, reconnecting, start, resume, reset };
 }

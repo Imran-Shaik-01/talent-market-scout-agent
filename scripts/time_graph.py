@@ -16,13 +16,12 @@ from src.scout import llm
 from src.scout.graph import build_graph
 
 llm_calls: list[float] = []   # seconds taken by each Gemini request
-errors: list[str] = []        # the real Gemini error messages
 sleeps: list[float] = []      # seconds spent in time.sleep (rate-limit and API retry waits)
 FALLBACK_WORDS = ("failed", "fallback", "template", "paused", "rejected", "skipped")
 
 
 def install_probes() -> None:
-    """Count and time every Gemini request, record errors, and time every sleep."""
+    """Count and time every Gemini request, and every sleep."""
     from langchain_google_genai import ChatGoogleGenerativeAI
 
     original_generate = ChatGoogleGenerativeAI._generate
@@ -31,9 +30,6 @@ def install_probes() -> None:
         start = time.perf_counter()
         try:
             return original_generate(self, *args, **kwargs)
-        except Exception as e:
-            errors.append(f"[{self.model}] {type(e).__name__}: {str(e)[:350]}")
-            raise
         finally:
             llm_calls.append(time.perf_counter() - start)
 
@@ -81,9 +77,6 @@ def run_timed(role: str, location: str) -> None:
         print(f"Slowest Gemini request: {max(llm_calls):.1f}s")
     print(f"Sleeps: {len(sleeps)}, {sum(sleeps):.0f}s in total")
     print(f"LLM paused after rate limit: {llm.is_paused()}")
-    print("Models used in order:", llm.model_names())
-    for e in errors[:4]:
-        print("  Gemini error:", e)
 
     brief = graph.get_state(config).values.get("brief") or {}
     notes = (brief.get("run_notes") or {}).get("notes", [])
