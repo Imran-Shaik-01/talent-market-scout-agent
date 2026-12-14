@@ -17,7 +17,13 @@ APPROVE_WORDS = {"", "y", "yes", "ok", "okay", "approve", "approved", "go", "pro
 
 COUNTRY_HINTS = {
     "in": ["india", "bangalore", "bengaluru", "hyderabad", "mumbai", "delhi", "pune",
-           "chennai", "kolkata", "noida", "gurgaon", "gurugram", "ahmedabad"],
+           "chennai", "kolkata", "noida", "gurgaon", "gurugram", "ahmedabad",
+           "mysore", "mysuru", "karnataka", "kerala", "kochi", "cochin", "coimbatore",
+           "jaipur", "lucknow", "chandigarh", "indore", "bhopal", "nagpur", "surat",
+           "vadodara", "patna", "bhubaneswar", "nashik", "thane", "navi mumbai",
+           "visakhapatnam", "vizag", "mangalore", "mangaluru", "trivandrum",
+           "thiruvananthapuram", "telangana", "tamil nadu", "maharashtra", "gujarat",
+           "andhra pradesh", "goa"],
     "gb": ["uk", "united kingdom", "england", "scotland", "wales", "london",
            "manchester", "birmingham", "leeds", "glasgow"],
     "ca": ["canada", "toronto", "vancouver", "montreal", "ottawa", "calgary", "ontario", "quebec"],
@@ -161,8 +167,10 @@ def apply_plan_edits(plan: SearchPlan, reply: Any) -> tuple[SearchPlan, str]:
 
 # ---------- broadening ----------
 def broaden_plan(plan: SearchPlan, retry_number: int) -> tuple[SearchPlan, str]:
-    """Make the search wider. Retry 1: dates and titles. Retry 2: dates and location."""
+    """Make the search wider. Retry 1: dates and titles. Retry 2: dates and location.
+    Every retry widens the date range, so a retry is never a repeat of the last search."""
     if retry_number <= 1:
+        days = min(365, max(60, plan.max_days_old * 2))
         variants = list(plan.title_variants)
         seen = {v.lower() for v in variants}
         for v in plan.title_variants:
@@ -172,20 +180,17 @@ def broaden_plan(plan: SearchPlan, retry_number: int) -> tuple[SearchPlan, str]:
                 variants.append(short)
         new = plan.model_copy(update={
             "title_variants": variants[:MAX_VARIANTS],
-            "max_days_old": max(plan.max_days_old, 60),
+            "max_days_old": days,
         })
-        return new, (
-            f"Retry 1: widened the date range to {new.max_days_old} days "
-            "and added looser job titles."
-        )
+        extra = " and added looser job titles" if len(new.title_variants) > len(plan.title_variants) else ""
+        return new, f"Retry 1: widened the date range from {plan.max_days_old} to {days} days{extra}."
 
+    days = min(365, max(90, int(plan.max_days_old * 1.5)))
     wider = plan.location.rsplit(",", 1)[1].strip() if "," in plan.location else ""
-    new = plan.model_copy(update={
-        "location": wider,
-        "max_days_old": max(plan.max_days_old, 90),
-    })
-    where = f"'{wider}'" if wider else f"the whole country ({plan.country})"
-    return new, (
-        f"Retry 2: widened the date range to {new.max_days_old} days and the location "
-        f"from '{plan.location}' to {where}."
-    )
+    new = plan.model_copy(update={"location": wider, "max_days_old": days})
+    if not plan.location.strip():
+        place = "the location was already the whole country"
+    else:
+        where = f"'{wider}'" if wider else f"the whole country ({plan.country})"
+        place = f"the location was widened from '{plan.location}' to {where}"
+    return new, f"Retry 2: widened the date range to {days} days; {place}."

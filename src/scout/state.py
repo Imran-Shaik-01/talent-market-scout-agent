@@ -54,6 +54,25 @@ class ClarityCheck(BaseModel):
     )
     reason: str = ""
 
+class PostingSkills(BaseModel):
+    """Skills found in ONE posting."""
+    index: int = Field(description="The number in square brackets in front of the posting.")
+    skills: list[str] = Field(
+        default_factory=list,
+        description="Skills, tools, technologies or certifications the posting asks for. 1 to 4 words each.",
+    )
+
+
+class BatchSkills(BaseModel):
+    """Skills for every posting in one batch."""
+    postings: list[PostingSkills] = Field(default_factory=list)
+
+
+class BatchInput(TypedDict):
+    """What one parallel batch worker receives (sent with Send)."""
+    batch_id: int
+    role: str
+    postings: list[dict]
 
 class AgentState(TypedDict, total=False):
     # Step 1: intake
@@ -80,6 +99,7 @@ class AgentState(TypedDict, total=False):
     variant_totals: dict                            # title -> total jobs Adzuna says exist
 
     # Step 4: analysis
+    batch_results: Annotated[list[dict], operator.add]  # one entry per batch worker
     analysis: dict
 
     # Step 5: output

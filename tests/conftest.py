@@ -1,7 +1,7 @@
 import pytest
 
-from src.scout import search_nodes
-from src.scout.state import SearchPlan
+from src.scout import analysis_nodes, search_nodes
+from src.scout.state import BatchSkills, PostingSkills, SearchPlan
 from tests.helpers import FakeSearch, make_posting, ok
 
 
@@ -19,3 +19,10 @@ def no_network(monkeypatch):
     )
     fake = FakeSearch(lambda a: ok([make_posting(i, title=a["what"]) for i in range(20)]))
     monkeypatch.setattr(search_nodes, "search_jobs", fake)
+    monkeypatch.setattr(
+        analysis_nodes,
+        "run_skill_llm",
+        lambda role, postings: BatchSkills(
+            postings=[PostingSkills(index=i, skills=["SQL", "Excel"]) for i in range(len(postings))]
+        ),
+    )

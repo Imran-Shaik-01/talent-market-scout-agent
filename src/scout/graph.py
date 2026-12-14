@@ -2,9 +2,14 @@
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 
+from src.scout.analysis_nodes import (
+    analyse_batch,
+    merge_analysis,
+    prepare_analysis,
+    route_to_batches,
+)
 from src.scout.nodes import ask_user, check_clarity, intake, route_after_clarity
 from src.scout.search_nodes import (
-    analyse,
     broaden,
     fetch_postings,
     plan_search,
@@ -26,7 +31,9 @@ def build_graph(checkpointer=None):
     builder.add_node("review_plan", review_plan)
     builder.add_node("fetch_postings", fetch_postings)
     builder.add_node("broaden", broaden)
-    builder.add_node("analyse", analyse)
+    builder.add_node("prepare_analysis", prepare_analysis)
+    builder.add_node("analyse_batch", analyse_batch)
+    builder.add_node("merge_analysis", merge_analysis)
 
     builder.add_edge(START, "intake")
     builder.add_edge("intake", "check_clarity")
@@ -51,9 +58,13 @@ def build_graph(checkpointer=None):
     builder.add_conditional_edges(
         "fetch_postings",
         route_after_fetch,
-        {"broaden": "broaden", "analyse": "analyse"},
+        {"broaden": "broaden", "analyse": "prepare_analysis"},
     )
     builder.add_edge("broaden", "fetch_postings")
-    builder.add_edge("analyse", END)
+
+    # Analysis: fan out with Send (parallel batches), then merge
+    builder.add_conditional_edges("prepare_analysis", route_to_batches)
+    builder.add_edge("analyse_batch", "merge_analysis")
+    builder.add_edge("merge_analysis", END)
 
     return builder.compile(checkpointer=checkpointer or MemorySaver())

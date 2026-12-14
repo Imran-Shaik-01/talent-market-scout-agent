@@ -99,3 +99,12 @@ def test_route_after_fetch():
     assert search_nodes.route_after_fetch(few) == "broaden"
     assert search_nodes.route_after_fetch({**few, "retry_count": 2}) == "analyse"
     assert search_nodes.route_after_fetch({**few, "fetch_failed": True}) == "analyse"
+
+def test_broaden_always_widens_dates():
+    plan = SearchPlan(title_variants=["x"], location="A, B", max_days_old=60)
+    p1, _ = broaden_plan(plan, 1)
+    assert p1.max_days_old == 120
+    p2, _ = broaden_plan(p1, 2)
+    assert p2.max_days_old == 180
+    capped, _ = broaden_plan(SearchPlan(title_variants=["x"], max_days_old=300), 1)
+    assert capped.max_days_old == 365

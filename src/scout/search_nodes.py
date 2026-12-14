@@ -4,7 +4,7 @@ from typing import Literal
 
 from langgraph.types import interrupt
 
-from src.scout.llm import get_llm
+from src.scout.llm import call_with_retry, get_llm
 from src.scout.planning import (
     MAX_RETRIES,
     MIN_POSTINGS,
@@ -44,7 +44,8 @@ Return a search plan:
 def run_plan_llm(state: AgentState) -> SearchPlan:
     """Ask Gemini for a structured SearchPlan."""
     llm = get_llm().with_structured_output(SearchPlan)
-    result = llm.invoke(_plan_prompt(state))
+    prompt = _plan_prompt(state)
+    result = call_with_retry(lambda: llm.invoke(prompt))
     if result is None:
         raise ValueError("LLM returned no structured output")
     return result
@@ -125,7 +126,8 @@ are set for you, so any value you give for those is ignored.
 def request_tool_calls(plan: SearchPlan, attempt: int) -> list[dict]:
     """Let Gemini decide which search_jobs calls to make (tool calling)."""
     llm = get_llm().bind_tools([search_jobs])
-    message = llm.invoke(_fetch_prompt(plan, attempt))
+    prompt = _fetch_prompt(plan, attempt)
+    message = call_with_retry(lambda: llm.invoke(prompt))
     return [dict(tc["args"]) for tc in (message.tool_calls or []) if tc.get("name") == "search_jobs"]
 
 
@@ -234,23 +236,3 @@ def broaden(state: AgentState) -> dict:
     plan = SearchPlan(**state["search_plan"])
     new_plan, note = broaden_plan(plan, retry)
     return {"search_plan": new_plan.model_dump(), "retry_count": retry, "run_notes": [note]}
-
-
-# ---------- Placeholder for Phase 4 ----------
-def analyse(state: AgentState) -> dict:
-    count = len(state.get("postings", []))
-    retries = state.get("retry_count", 0)
-    notes: list[str] = []
-    if state.get("fetch_failed"):
-        notes.append("The job search failed on every call, so there are no postings. The brief must say this.")
-    elif count == 0:
-        notes.append(f"No relevant postings found after {retries} broadening retries.")
-    elif count < MIN_POSTINGS:
-        notes.append(
-            f"Only {count} relevant postings found after {retries} broadening retries "
-            f"(wanted {MIN_POSTINGS}); continuing with what we have. Confidence will be low."
-        )
-    else:
-        notes.append(f"{count} relevant postings ready for analysis.")
-    notes.append("Analysis will be added in Phase 4.")
-    return {"run_notes": notes}

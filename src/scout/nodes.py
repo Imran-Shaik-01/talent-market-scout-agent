@@ -1,9 +1,10 @@
 """Graph nodes: intake, clarity check, the pause, and routing."""
+import re
 from typing import Any, Literal
 
 from langgraph.types import interrupt
 
-from src.scout.llm import get_llm
+from src.scout.llm import call_with_retry, get_llm
 from src.scout.state import AgentState, ClarityCheck
 
 MAX_CLARIFY_ROUNDS = 2
@@ -40,6 +41,13 @@ def intake(state: AgentState) -> dict:
 def _build_prompt(state: AgentState) -> str:
     history = state.get("qa_history", [])
     history_text = "\n".join(f"- {h}" for h in history) if history else "None yet."
+    final = state.get("clarify_rounds", 0) >= MAX_CLARIFY_ROUNDS
+    extra = (
+        "\nNo more questions are allowed now. Set is_clear to true and leave questions empty. "
+        "Use the answers to rewrite role and location. For anything still unclear, "
+        "pick a sensible default and write it in assumptions.\n"
+        if final else ""
+    )
     return f"""You check hiring requests for a job-market research agent.
 
 Request:
@@ -64,33 +72,47 @@ Rules:
 - If the request is clear, set is_clear to true and leave questions empty.
 - Use the answers to rewrite "role" and "location" (for example "Software Engineer",
   "Dallas, Texas"). If nothing changes, return them unchanged.
-"""
+{extra}"""
 
 
 def run_clarity_llm(state: AgentState) -> ClarityCheck:
-    """Ask Gemini for a structured ClarityCheck."""
+    """Ask Gemini for a structured ClarityCheck (waits and retries on rate limits)."""
     llm = get_llm().with_structured_output(ClarityCheck)
-    result = llm.invoke(_build_prompt(state))
+    prompt = _build_prompt(state)
+    result = call_with_retry(lambda: llm.invoke(prompt))
     if result is None:
         raise ValueError("LLM returned no structured output")
     return result
 
 
 def rule_based_check(state: AgentState) -> ClarityCheck:
-    """Simple backup when the LLM fails. Only asks in the first round."""
+    """Simple backup when the LLM fails."""
+    role = state.get("role") or ""
     if state.get("clarify_rounds", 0) > 0:
+        # The user already answered. For a vague role, a short first answer is
+        # almost always the type ("Chemical" -> "Chemical Engineer").
+        answers = state.get("clarifying_answers") or []
+        first = (answers[0] if answers else "").strip()
+        new_role = None
+        if (
+            role.lower() in VAGUE_ROLES
+            and first
+            and len(first.split()) <= 3
+            and re.fullmatch(r"[A-Za-z\- ]+", first)
+        ):
+            new_role = f"{first.title()} {role}"
         return ClarityCheck(
             is_clear=True,
-            assumptions=["Answers accepted as given (LLM check unavailable)."],
+            role=new_role,
+            assumptions=["Answers applied with simple rules (LLM check unavailable)."],
         )
-    role = (state.get("role") or "").lower()
     location = state.get("location") or ""
     questions = []
     if not role:
         questions.append("What job title are you hiring for?")
-    elif role in VAGUE_ROLES:
+    elif role.lower() in VAGUE_ROLES:
         questions.append(
-            f"What kind of {role} do you mean (for example software, civil or mechanical)?"
+            f"What kind of {role.lower()} do you mean (for example software, civil or mechanical)?"
         )
     if not location:
         questions.append("Which city or region should we search in?")
@@ -101,16 +123,11 @@ def rule_based_check(state: AgentState) -> ClarityCheck:
 
 def check_clarity(state: AgentState) -> dict:
     """Decide if we must pause and ask the user."""
-    if state.get("clarify_rounds", 0) >= MAX_CLARIFY_ROUNDS:
-        return {
-            "needs_clarification": False,
-            "clarifying_questions": [],
-            "run_notes": [
-                "Clarification limit reached; continuing with best-guess assumptions."
-            ],
-        }
-
+    final_round = state.get("clarify_rounds", 0) >= MAX_CLARIFY_ROUNDS
     notes: list[str] = []
+    if final_round:
+        notes.append("Clarification limit reached; continuing with best-guess assumptions.")
+
     try:
         check = run_clarity_llm(state)
     except Exception as e:  # any LLM or network failure
@@ -120,14 +137,14 @@ def check_clarity(state: AgentState) -> dict:
         )
 
     questions = [q.strip() for q in check.questions if q and q.strip()][:3]
-    needs = (not check.is_clear) and bool(questions)
+    needs = (not final_round) and (not check.is_clear) and bool(questions)
     notes += [f"Assumption: {a}" for a in check.assumptions]
 
     update: dict[str, Any] = {
         "needs_clarification": needs,
         "clarifying_questions": questions if needs else [],
     }
-    # Only refine role/location once we are done asking.
+    # Apply the user's answers to role/location once we are done asking.
     if not needs:
         for field in ("role", "location"):
             new = (getattr(check, field) or "").strip()

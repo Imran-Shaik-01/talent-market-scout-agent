@@ -19,6 +19,8 @@ SUPPORTED_COUNTRIES = {
 CURRENCY_BY_COUNTRY = {
     "us": "USD", "in": "INR", "gb": "GBP", "au": "AUD", "ca": "CAD",
     "sg": "SGD", "de": "EUR", "fr": "EUR", "nl": "EUR", "nz": "NZD",
+    "at": "EUR", "it": "EUR", "es": "EUR", "pl": "PLN", "br": "BRL",
+    "ch": "CHF", "mx": "MXN", "za": "ZAR",
 }
 
 
