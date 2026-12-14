@@ -8,6 +8,7 @@ from src.scout.analysis_nodes import (
     prepare_analysis,
     route_to_batches,
 )
+from src.scout.brief_nodes import write_brief
 from src.scout.nodes import ask_user, check_clarity, intake, route_after_clarity
 from src.scout.search_nodes import (
     broaden,
@@ -34,6 +35,7 @@ def build_graph(checkpointer=None):
     builder.add_node("prepare_analysis", prepare_analysis)
     builder.add_node("analyse_batch", analyse_batch)
     builder.add_node("merge_analysis", merge_analysis)
+    builder.add_node("write_brief", write_brief)
 
     builder.add_edge(START, "intake")
     builder.add_edge("intake", "check_clarity")
@@ -65,6 +67,9 @@ def build_graph(checkpointer=None):
     # Analysis: fan out with Send (parallel batches), then merge
     builder.add_conditional_edges("prepare_analysis", route_to_batches)
     builder.add_edge("analyse_batch", "merge_analysis")
-    builder.add_edge("merge_analysis", END)
+    builder.add_edge("merge_analysis", "write_brief")
+
+    # Step 5: structured brief, then done
+    builder.add_edge("write_brief", END)
 
     return builder.compile(checkpointer=checkpointer or MemorySaver())

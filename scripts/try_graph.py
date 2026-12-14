@@ -4,10 +4,12 @@ Usage:
     python -m scripts.try_graph "Data Analyst" "Bangalore"
     python -m scripts.try_graph "Engineer" "Texas" --approve-plan
     python -m scripts.try_graph "Data Analyst" "Bangalore" --full
+    python -m scripts.try_graph "Data Analyst" "Bangalore" --save samples/clear_request
 """
 import argparse
 import json
 import uuid
+from pathlib import Path
 
 from langgraph.types import Command
 
@@ -63,6 +65,19 @@ def print_analysis(a: dict) -> None:
           f"{ex['keyword_fallback_postings']} by keyword fallback")
 
 
+def save_outputs(folder: str, final: dict) -> None:
+    """Write brief.json, brief.md and questions.md (used for the sample runs)."""
+    out = Path(folder)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "brief.json").write_text(json.dumps(final["brief"], indent=2, default=str) + "\n")
+    (out / "brief.md").write_text(final["brief_markdown"])
+    asked = final.get("qa_history") or []
+    lines = ["# Clarifying questions asked", ""]
+    lines += [f"- {qa}" for qa in asked] or ["No clarifying questions were needed. The request was clear."]
+    (out / "questions.md").write_text("\n".join(lines) + "\n")
+    print(f"\nSaved brief.json, brief.md and questions.md in {out}/")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("role", nargs="?")
@@ -70,6 +85,7 @@ def main() -> None:
     parser.add_argument("--approve-plan", action="store_true",
                         help="pause so you can approve or edit the search plan")
     parser.add_argument("--full", action="store_true", help="print the full analysis as JSON")
+    parser.add_argument("--save", metavar="FOLDER", help="save the brief (JSON + Markdown) in this folder")
     args = parser.parse_args()
     role = args.role or input("Role: ")
     location = args.location or input("Location: ")
@@ -121,6 +137,12 @@ def main() -> None:
         print_analysis(final["analysis"])
         if args.full:
             print(json.dumps(final["analysis"], indent=2, default=str))
+    if final.get("brief_markdown"):
+        print("\n--- Market brief ---\n")
+        print(final["brief_markdown"])
+        if args.save:
+            save_outputs(args.save, final)
+
     print("\nRun notes:")
     for note in final.get("run_notes", []):
         print(" -", note)

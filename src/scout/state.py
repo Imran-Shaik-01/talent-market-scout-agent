@@ -1,6 +1,6 @@
 """Typed state for the Talent Market Scout graph."""
 import operator
-from typing import Annotated, Optional, TypedDict
+from typing import Annotated, Literal, Optional, TypedDict
 
 from pydantic import BaseModel, Field
 
@@ -74,6 +74,76 @@ class BatchInput(TypedDict):
     batch_id: int
     role: str
     postings: list[dict]
+
+# ---------- Phase 5: the market brief ----------
+Confidence = Literal["High", "Medium", "Low"]
+OutlookLabel = Literal["Favourable", "Competitive", "Hard to fill"]
+
+
+class Insight(BaseModel):
+    """One finding, with how sure we are and how many postings are behind it."""
+    text: str
+    confidence: Confidence
+    evidence_count: int = Field(ge=0, description="Number of postings behind this finding.")
+
+
+class SalaryBand(BaseModel):
+    """Suggested pay for the job ad. All numbers come from postings that disclose pay."""
+    low: Optional[int] = None       # 25th percentile
+    median: Optional[int] = None
+    high: Optional[int] = None      # 75th percentile
+    currency: str = "USD"
+    period: str = "annual"
+    based_on_postings: int = 0
+    note: str = ""
+
+
+class SkillRecommendation(BaseModel):
+    skill: str
+    postings: int
+    share: float
+
+
+class Recommendations(BaseModel):
+    job_title: str
+    title_reason: str = ""
+    salary_band: SalaryBand
+    top_skills: list[SkillRecommendation] = Field(default_factory=list)
+
+
+class HiringOutlook(BaseModel):
+    label: OutlookLabel
+    reason: str
+
+
+class RunNotes(BaseModel):
+    questions_and_answers: list[str] = Field(default_factory=list)
+    postings_analysed: int = 0
+    assumptions: list[str] = Field(default_factory=list)
+    notes: list[str] = Field(default_factory=list)
+
+
+class MarketBrief(BaseModel):
+    """The final answer. Saved as JSON and also rendered as Markdown."""
+    role: str
+    location: str
+    summary: str
+    data_warning: Optional[str] = None
+    insights: list[Insight] = Field(default_factory=list)
+    recommendations: Recommendations
+    hiring_outlook: HiringOutlook
+    run_notes: RunNotes
+
+
+class BriefDraft(BaseModel):
+    """The only two things the LLM writes. All numbers are computed in Python."""
+    summary: str = Field(
+        description="2 to 3 sentences about the market. Use only numbers from the FACTS."
+    )
+    job_title: str = Field(
+        description="ONE job title copied exactly from the candidate list."
+    )
+
 
 class AgentState(TypedDict, total=False):
     # Step 1: intake

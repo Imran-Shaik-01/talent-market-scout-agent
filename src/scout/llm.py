@@ -9,7 +9,13 @@ load_dotenv()
 
 DEFAULT_MODEL = "gemini-2.5-flash"
 RATE_LIMIT_WAITS = (10, 20, 40)  # seconds to wait before each retry
+PAUSE_SECONDS = 300  # skip the LLM after rate limiting for the rest of the run
 
+_paused_until = 0.0  # time.monotonic() value; the LLM is skipped until then
+
+
+class LLMUnavailable(Exception):
+    """Raised at once while the LLM is paused, so every step uses its fallback."""
 
 def get_llm() -> ChatGoogleGenerativeAI:
     """Return the Gemini chat model. Reads GOOGLE_API_KEY from .env."""
@@ -25,13 +31,39 @@ def is_rate_limit(error: Exception) -> bool:
     return any(word in text for word in ("ratelimit", "429", "resource_exhausted", "quota"))
 
 
+def is_daily_quota(error: Exception) -> bool:
+    """True if the free daily quota is used up. Waiting cannot fix that."""
+    text = f"{type(error).__name__} {error}".lower()
+    return "perday" in text or "per day" in text
+
+
+def pause_llm() -> None:
+    global _paused_until
+    _paused_until = time.monotonic() + PAUSE_SECONDS
+
+
+def reset_pause() -> None:
+    global _paused_until
+    _paused_until = 0.0
+
+
 def call_with_retry(fn):
-    """Run fn(). On a rate-limit error, wait and try again. Other errors are raised at once."""
+    """Retry rate limits, then pause further calls so the run can use fallbacks."""
+    if time.monotonic() < _paused_until:
+        raise LLMUnavailable("LLM paused after a rate-limit error")
     for wait in RATE_LIMIT_WAITS:
         try:
             return fn()
         except Exception as e:
             if not is_rate_limit(e):
                 raise
+            if is_daily_quota(e):
+                pause_llm()
+                raise
             time.sleep(wait)
-    return fn()
+    try:
+        return fn()
+    except Exception as e:
+        if is_rate_limit(e):
+            pause_llm()
+        raise
