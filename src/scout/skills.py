@@ -138,7 +138,7 @@ def count_skills(per_posting: list[tuple[str, list[str]]], total: int, top_n: in
         rows.append({
             "skill": display,
             "count": n,
-            "share": round(n / total, 3) if total else 0.0,
+            "share": round(n / total, 4) if total else 0.0,
             "example_ids": examples[key],
         })
     rows.sort(key=lambda r: (-r["count"], r["skill"].lower()))

@@ -110,7 +110,7 @@ def salary_stats(postings: list[dict], currency: str) -> dict:
         "period": "annual",
         "postings_total": total,
         "postings_with_pay": n,
-        "share_with_pay": round(n / total, 3) if total else 0.0,
+        "share_with_pay": round(n / total, 4) if total else 0.0,
         "median": _round(percentile(values, 0.5)),
         "p25": _round(percentile(values, 0.25)),
         "p75": _round(percentile(values, 0.75)),

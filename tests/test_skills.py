@@ -30,7 +30,7 @@ def test_count_once_per_posting_and_merge_variants():
     ]
     rows = count_skills(per_posting, total=3)
     assert [r["skill"] for r in rows] == ["PostgreSQL", "Excel", "SQL"]
-    assert rows[0]["count"] == 2 and rows[0]["share"] == 0.667
+    assert rows[0]["count"] == 2 and rows[0]["share"] == 0.6667
     assert rows[0]["example_ids"] == ["2", "3"]
     assert rows[2]["count"] == 1
 

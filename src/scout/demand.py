@@ -50,7 +50,7 @@ def demand_stats(postings: list[dict], now: datetime | None = None, top_n: int =
     known = len(ages)
 
     def share_within(days: int) -> float | None:
-        return round(sum(1 for a in ages if a <= days) / known, 3) if known else None
+        return round(sum(1 for a in ages if a <= days) / known, 4) if known else None
 
     recency = {
         "with_date": known,
@@ -81,12 +81,12 @@ def demand_stats(postings: list[dict], now: datetime | None = None, top_n: int =
     employers = {
         "distinct": len(counts),
         "postings_without_employer": missing,
-        "top_5_share": round(sum(n for _, n in ranked[:5]) / with_employer, 3) if with_employer else None,
+        "top_5_share": round(sum(n for _, n in ranked[:5]) / with_employer, 4) if with_employer else None,
         "top": [
             {
                 "employer": forms[key].most_common(1)[0][0],
                 "postings": n,
-                "share": round(n / total, 3),
+                "share": round(n / total, 4),
             }
             for key, n in ranked[:top_n]
         ],

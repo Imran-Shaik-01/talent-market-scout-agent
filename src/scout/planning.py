@@ -12,7 +12,7 @@ MAX_RETRIES = 2
 
 def qty(n: int, singular: str, plural: str | None = None) -> str:
     """Count plus the right word: '1 posting' or '2 postings'."""
-    word = singular if n == 1 else (plural if plural is not None else f"{singular}s")
+    word = singular if n == 1 else (plural if plural is not None else (f"{singular}es" if singular.endswith(("ch", "sh", "s", "x")) else f"{singular}s"))
     return f"{n} {word}"
 
 

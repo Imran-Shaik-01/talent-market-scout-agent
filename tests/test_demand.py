@@ -30,8 +30,8 @@ def test_demand_stats_recency_and_employers():
     assert out["total_postings"] == 5
     assert rec["with_date"] == 3 and rec["without_date"] == 2
     assert rec["median_age_days"] == 10.0
-    assert rec["share_last_7_days"] == 0.333
-    assert rec["share_last_14_days"] == 0.667
+    assert rec["share_last_7_days"] == 0.3333
+    assert rec["share_last_14_days"] == 0.6667
     assert emp["top"][0]["postings"] == 3 and emp["top"][0]["share"] == 0.6
     assert emp["distinct"] == 2 and emp["postings_without_employer"] == 1
     assert emp["top_5_share"] == 1.0
