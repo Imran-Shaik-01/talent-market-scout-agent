@@ -7,8 +7,8 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 
 load_dotenv()
 
-DEFAULT_MODEL = "gemini-2.5-flash"
-DEFAULT_FALLBACK_MODEL = "gemini-3.5-flash-lite"  # separate quota from the main model
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_FALLBACK_MODEL = "gemini-3.7-flash"  # separate quota from the main model
 RATE_LIMIT_WAITS = (10, 20, 40)  # seconds to wait before each retry
 PAUSE_SECONDS = 300  # skip the LLM after rate limiting for the rest of the run
 
@@ -28,7 +28,7 @@ def get_llm(model: str | None = None) -> ChatGoogleGenerativeAI:
     return ChatGoogleGenerativeAI(
         model=model or os.getenv("GEMINI_MODEL", DEFAULT_MODEL),
         max_retries=0,
-        timeout=60,
+        timeout=30,
     )
 
 
